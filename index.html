@@ -2094,7 +2094,7 @@ function populatePorterSelectModals(isEmergency = false) {
             }
         }
 
-       async function handlePorterLogin(e) {
+async function handlePorterLogin(e) {
             e.preventDefault();
             const btn = e.target.querySelector('button[type="submit"]');
             const originalText = btn.innerHTML;
@@ -2130,6 +2130,22 @@ function populatePorterSelectModals(isEmergency = false) {
             }
         }
 
+        function logoutPorter() {
+            currentPorterSession = null;
+            sessionAuthPassword = "";
+            showToast("Sesi Staf Porter telah ditutup.", "info");
+            showPortalHome();
+        }
+
+        function openAdminModal() {
+            if (isAdminLoggedIn) {
+                switchRole('admin');
+            } else {
+                document.getElementById('login-admin-pw').value = "";
+                openModal('modal-login-admin');
+            }
+        }
+
         async function handleAdminLogin(e) {
             e.preventDefault();
             const btn = e.target.querySelector('button[type="submit"]');
@@ -2159,30 +2175,6 @@ function populatePorterSelectModals(isEmergency = false) {
             } finally {
                 btn.disabled = false;
                 btn.innerHTML = originalText;
-            }
-        }
-
-        function logoutAdmin() {
-            isAdminLoggedIn = false;
-            sessionAuthPassword = "";
-            showToast("Akses Admin dilog keluar.", "info");
-            showPortalHome();
-        }
-
-        async function handleAdminLogin(e) {
-            e.preventDefault();
-            const enteredPw = document.getElementById('login-admin-pw').value;
-
-            const isValid = await loadDataFromServer(enteredPw);
-            if (isValid) {
-                sessionAuthPassword = enteredPw;
-                isAdminLoggedIn = true;
-                closeModal('modal-login-admin');
-                showToast("Akses Admin disahkan.", "success");
-                logAudit("Admin Login Berjaya", "-", "admin", "Admin Jerantut");
-                switchRole('admin');
-            } else {
-                showToast("Kata laluan Admin tidak tepat!", "error");
             }
         }
 
