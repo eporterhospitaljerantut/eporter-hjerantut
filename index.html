@@ -2094,57 +2094,71 @@ function populatePorterSelectModals(isEmergency = false) {
             }
         }
 
-        async function handlePorterLogin(e) {
+       async function handlePorterLogin(e) {
             e.preventDefault();
+            const btn = e.target.querySelector('button[type="submit"]');
+            const originalText = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1"></i> Menyemak...';
+
             const selectedName = document.getElementById('login-porter-name').value;
             const enteredPw = document.getElementById('login-porter-pw').value;
 
-            const isValid = await loadDataFromServer(enteredPw);
-            if (isValid) {
-                sessionAuthPassword = enteredPw;
-                const porterObj = appData.porters.find(p => p.name === selectedName) || { name: selectedName, jawatan: "PPK U11" };
-                currentPorterSession = porterObj;
-                document.getElementById('display-porter-name').textContent = porterObj.name;
-                document.getElementById('display-porter-jawatan').textContent = porterObj.jawatan;
-                closeModal('modal-login-porter');
-                showToast(`Selamat bertugas, ${porterObj.name}!`, "success");
-                logAudit(`Porter Login: ${porterObj.name}`, "-", "porter", porterObj.name);
-                switchRole('porter');
-            } else {
-                showToast("Kata laluan Staf Porter tidak sah!", "error");
-            }
-        }
+            try {
+                const res = await fetch(`${GOOGLE_SCRIPT_URL}?action=login&password=${encodeURIComponent(enteredPw)}`);
+                const data = await res.json();
 
-        function logoutPorter() {
-            currentPorterSession = null;
-            sessionAuthPassword = "";
-            showToast("Sesi Staf Porter telah ditutup.", "info");
-            showPortalHome();
-        }
-
-        function openAdminModal() {
-            if (isAdminLoggedIn) {
-                switchRole('admin');
-            } else {
-                document.getElementById('login-admin-pw').value = "";
-                openModal('modal-login-admin');
+                if (data.status === "success") {
+                    sessionAuthPassword = enteredPw;
+                    const porterObj = appData.porters.find(p => p.name === selectedName) || { name: selectedName, jawatan: "PPK U11" };
+                    currentPorterSession = porterObj;
+                    document.getElementById('display-porter-name').textContent = porterObj.name;
+                    document.getElementById('display-porter-jawatan').textContent = porterObj.jawatan;
+                    closeModal('modal-login-porter');
+                    showToast(`Selamat bertugas, ${porterObj.name}!`, "success");
+                    logAudit(`Porter Login: ${porterObj.name}`, "-", "porter", porterObj.name);
+                    switchRole('porter');
+                    loadDataFromServer(enteredPw); // Muat turun data di latar belakang
+                } else {
+                    showToast("Kata laluan Staf Porter tidak sah!", "error");
+                }
+            } catch (err) {
+                showToast("Ralat sambungan ke pelayan.", "error");
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = originalText;
             }
         }
 
         async function handleAdminLogin(e) {
             e.preventDefault();
+            const btn = e.target.querySelector('button[type="submit"]');
+            const originalText = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1"></i> Menyemak...';
+
             const enteredPw = document.getElementById('login-admin-pw').value;
 
-            const isValid = await loadDataFromServer(enteredPw);
-            if (isValid) {
-                sessionAuthPassword = enteredPw;
-                isAdminLoggedIn = true;
-                closeModal('modal-login-admin');
-                showToast("Akses Admin disahkan.", "success");
-                logAudit("Admin Login Berjaya", "-", "admin", "Admin Jerantut");
-                switchRole('admin');
-            } else {
-                showToast("Kata laluan Admin tidak tepat!", "error");
+            try {
+                const res = await fetch(`${GOOGLE_SCRIPT_URL}?action=login&password=${encodeURIComponent(enteredPw)}`);
+                const data = await res.json();
+
+                if (data.status === "success") {
+                    sessionAuthPassword = enteredPw;
+                    isAdminLoggedIn = true;
+                    closeModal('modal-login-admin');
+                    showToast("Akses Admin disahkan.", "success");
+                    logAudit("Admin Login Berjaya", "-", "admin", "Admin Jerantut");
+                    switchRole('admin');
+                    loadDataFromServer(enteredPw); // Muat turun data di latar belakang
+                } else {
+                    showToast("Kata laluan Admin tidak tepat!", "error");
+                }
+            } catch (err) {
+                showToast("Ralat sambungan ke pelayan.", "error");
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = originalText;
             }
         }
 
