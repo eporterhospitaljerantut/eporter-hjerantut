@@ -1,0 +1,15 @@
+{
+  "name": "Sistem e-Porter Hospital Jerantut",
+  "short_name": "e-Porter HJ",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0047a0",
+  "theme_color": "#0047a0",
+  "icons": [
+    {
+      "src": "icon.png",
+      "sizes": "any",
+      "type": "image/png"
+    }
+  ]
+}
