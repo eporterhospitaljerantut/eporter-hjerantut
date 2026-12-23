@@ -2077,24 +2077,24 @@ function populatePorterSelectModals(isEmergency = false) {
         // -------------------------------------------------------------------------
         // 5. MODAL CONTROLS & AUTHENTICATION
         // -------------------------------------------------------------------------
-        function openModal(id) {
+     function openModal(id) {
             document.getElementById(id).classList.remove('hidden');
         }
         function closeModal(id) {
             document.getElementById(id).classList.add('hidden');
         }
 
-      function openPorterModal() {
-    populatePorterSelectModals();
-    if (currentPorterSession) {
-        switchRole('porter');
-    } else {
-        document.getElementById('login-porter-pw').value = "";
-        openModal('modal-login-porter');
-    }
-}
+        function openPorterModal() {
+            populatePorterSelectModals();
+            if (currentPorterSession) {
+                switchRole('porter');
+            } else {
+                document.getElementById('login-porter-pw').value = "";
+                openModal('modal-login-porter');
+            }
+        }
 
- async function handlePorterLogin(e) {
+        async function handlePorterLogin(e) {
             e.preventDefault();
             const selectedName = document.getElementById('login-porter-name').value;
             const enteredPw = document.getElementById('login-porter-pw').value;
@@ -2119,6 +2119,39 @@ function populatePorterSelectModals(isEmergency = false) {
             currentPorterSession = null;
             sessionAuthPassword = "";
             showToast("Sesi Staf Porter telah ditutup.", "info");
+            showPortalHome();
+        }
+
+        function openAdminModal() {
+            if (isAdminLoggedIn) {
+                switchRole('admin');
+            } else {
+                document.getElementById('login-admin-pw').value = "";
+                openModal('modal-login-admin');
+            }
+        }
+
+        async function handleAdminLogin(e) {
+            e.preventDefault();
+            const enteredPw = document.getElementById('login-admin-pw').value;
+
+            const isValid = await loadDataFromServer(enteredPw);
+            if (isValid) {
+                sessionAuthPassword = enteredPw;
+                isAdminLoggedIn = true;
+                closeModal('modal-login-admin');
+                showToast("Akses Admin disahkan.", "success");
+                logAudit("Admin Login Berjaya", "-", "admin", "Admin Jerantut");
+                switchRole('admin');
+            } else {
+                showToast("Kata laluan Admin tidak tepat!", "error");
+            }
+        }
+
+        function logoutAdmin() {
+            isAdminLoggedIn = false;
+            sessionAuthPassword = "";
+            showToast("Akses Admin dilog keluar.", "info");
             showPortalHome();
         }
 
