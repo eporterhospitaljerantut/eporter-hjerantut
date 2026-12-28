@@ -2703,57 +2703,6 @@ async function handlePorterLogin(e) {
             renderPorterPerformanceTable();
         }
 
-        function renderAdminLiveTable(filterKeyword = "") {
-            const tbody = document.getElementById('table-body-admin-live');
-            let tasks = appData.tasks;
-
-            if (filterKeyword.trim()) {
-                const kw = filterKeyword.toLowerCase();
-                tasks = tasks.filter(t => 
-                    t.id.toLowerCase().includes(kw) ||
-                    t.pemohonUnit.toLowerCase().includes(kw) ||
-                    t.subJenis.toLowerCase().includes(kw) ||
-                    (t.porter && t.porter.toLowerCase().includes(kw)) ||
-                    t.status.toLowerCase().includes(kw)
-                );
-            }
-
-            if (tasks.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="8" class="p-6 text-center text-slate-400">Tiada rekod tugasan ditemui.</td></tr>`;
-                return;
-            }
-
-            tbody.innerHTML = tasks.slice(0, 15).map(t => `
-                <tr class="hover:bg-slate-50 transition-colors">
-                    <td class="p-3 font-mono font-bold text-indigo-700">${t.id}</td>
-                    <td class="p-3 font-semibold text-slate-800">${t.pemohonUnit}</td>
-                    <td class="p-3">${t.subJenis}</td>
-                    <td class="p-3">${t.lokasiAmbil} &rarr; ${t.lokasiHantar}</td>
-                    <td class="p-3">${getPriorityBadge(t.keutamaan)}</td>
-                    <td class="p-3">
-                        ${t.porter 
-                            ? `<span class="font-bold text-slate-700">${t.porter}</span>` 
-                            : `<span class="text-amber-500 font-bold italic">Belum Ada</span>`}
-                    </td>
-                    <td class="p-3 text-center whitespace-nowrap">
-                        <div class="inline-flex items-center justify-center gap-1.5">
-                            ${t.status !== "Tugasan Selesai" && t.status !== "Tugasan Dibatalkan" && t.status !== "Ditolak" ? `
-                                <button onclick="openAdminAssignModal('${t.id}')" title="Assign Porter" class="inline-flex items-center whitespace-nowrap text-xs bg-indigo-50 hover:bg-indigo-100 text-indigo-700 px-2.5 py-1 rounded-lg border border-indigo-200 font-bold transition-all">
-                                    <i class="fa-solid fa-user-gear mr-1"></i>Assign
-                                </button>
-                                <button onclick="openRejectTaskModal('${t.id}')" title="Tolak Permohonan" class="inline-flex items-center whitespace-nowrap text-xs bg-amber-50 hover:bg-amber-100 text-amber-800 px-2.5 py-1 rounded-lg border border-amber-200 font-bold transition-all">
-                                    <i class="fa-solid fa-ban mr-1"></i>Tolak
-                                </button>
-                            ` : ''}
-                            <button onclick="deleteTaskByAdmin('${t.id}')" title="Hapus Tugasan" class="inline-flex items-center justify-center text-xs bg-rose-50 hover:bg-rose-100 text-rose-600 px-2 py-1 rounded-lg border border-rose-200 transition-all">
-                                <i class="fa-solid fa-trash-can"></i>
-                            </button>
-                        </div>
-                    </td>
-                </tr>
-            `).join('');
-        }
-
         function filterAdminTasks() {
             const val = document.getElementById('admin-search-input').value;
             renderAdminLiveTable(val);
@@ -3414,24 +3363,7 @@ async function handlePorterLogin(e) {
             }
             return `<span class="bg-gradient-to-r from-emerald-500 to-teal-600 text-white text-[10px] font-black px-2.5 py-1 rounded-full shadow-sm">RUTIN</span>`;
         }
-
-   function getStatusBadge(status) {
-            if (status === "Permohonan Diterima") {
-                return `<span class="inline-flex items-center whitespace-nowrap bg-amber-100 text-amber-900 border-2 border-amber-300 text-[10px] font-black px-3 py-1 rounded-full shadow-sm"><i class="fa-solid fa-inbox mr-1 text-amber-600"></i>Menunggu</span>`;
-            } else if (status === "Porter Telah Ditugaskan") {
-                return `<span class="inline-flex items-center whitespace-nowrap bg-sky-100 text-sky-900 border-2 border-sky-300 text-[10px] font-black px-3 py-1 rounded-full shadow-sm"><i class="fa-solid fa-user-check mr-1 text-sky-600"></i>Ditugaskan</span>`;
-            } else if (status === "Menuju ke Lokasi") {
-                return `<span class="inline-flex items-center whitespace-nowrap bg-indigo-100 text-indigo-900 border-2 border-indigo-300 text-[10px] font-black px-3 py-1 rounded-full shadow-sm"><i class="fa-solid fa-person-walking mr-1 text-indigo-600"></i>Dalam Perjalanan</span>`;
-            } else if (status === "Tugasan Sedang Dilaksanakan") {
-                return `<span class="inline-flex items-center whitespace-nowrap bg-purple-100 text-purple-900 border-2 border-purple-300 text-[10px] font-black px-3 py-1 rounded-full shadow-sm"><i class="fa-solid fa-truck-medical mr-1 text-purple-600"></i>Sedang Dilaksana</span>`;
-            } else if (status === "Tugasan Selesai") {
-                return `<span class="inline-flex items-center whitespace-nowrap bg-emerald-100 text-emerald-900 border-2 border-emerald-300 text-[10px] font-black px-3 py-1 rounded-full shadow-sm"><i class="fa-solid fa-check mr-1 text-emerald-600"></i>Selesai</span>`;
-            } else if (status === "Ditolak") {
-                return `<span class="inline-flex items-center whitespace-nowrap bg-rose-100 text-rose-900 border-2 border-rose-300 text-[10px] font-black px-3 py-1 rounded-full shadow-sm"><i class="fa-solid fa-ban mr-1 text-rose-600"></i>Ditolak</span>`;
-            }
-            return `<span class="inline-flex items-center whitespace-nowrap bg-rose-100 text-rose-900 border-2 border-rose-300 text-[10px] font-black px-3 py-1 rounded-full shadow-sm">Dibatalkan</span>`;
-        }
-
+		
         function showToast(msg, type = "info") {
             const container = document.getElementById('toast-container');
             const toast = document.createElement('div');
@@ -6352,7 +6284,7 @@ async function handlePorterLogin(e) {
             renderPorterPerformanceTable();
         }
 
-        function renderAdminLiveTable(filterKeyword = "") {
+function renderAdminLiveTable(filterKeyword = "") {
             const tbody = document.getElementById('table-body-admin-live');
             let tasks = appData.tasks;
 
@@ -6374,29 +6306,31 @@ async function handlePorterLogin(e) {
 
             tbody.innerHTML = tasks.slice(0, 15).map(t => `
                 <tr class="hover:bg-slate-50 transition-colors">
-                    <td class="p-3 font-mono font-bold text-indigo-700">${t.id}</td>
+                    <td class="p-3 font-mono font-bold text-indigo-700 whitespace-nowrap">${t.id}</td>
                     <td class="p-3 font-semibold text-slate-800">${t.pemohonUnit}</td>
                     <td class="p-3">${t.subJenis}</td>
                     <td class="p-3">${t.lokasiAmbil} &rarr; ${t.lokasiHantar}</td>
-                    <td class="p-3">${getPriorityBadge(t.keutamaan)}</td>
+                    <td class="p-3 whitespace-nowrap">${getPriorityBadge(t.keutamaan)}</td>
                     <td class="p-3">
                         ${t.porter 
                             ? `<span class="font-bold text-slate-700">${t.porter}</span>` 
                             : `<span class="text-amber-500 font-bold italic">Belum Ada</span>`}
                     </td>
-                    <td class="p-3">${getStatusBadge(t.status)}</td>
-                    <td class="p-3 text-center space-x-1">
-                     ${t.status !== "Tugasan Selesai" && t.status !== "Tugasan Dibatalkan" && t.status !== "Ditolak" ? `
-                         <button onclick="openAdminAssignModal('${t.id}')" title="Assign Porter" class="text-xs bg-indigo-50 hover:bg-indigo-100 text-indigo-700 px-2.5 py-1 rounded-lg border border-indigo-200 font-bold transition-all">
-                             <i class="fa-solid fa-user-gear mr-1"></i>Assign
-                         </button>
-                         <button onclick="openRejectTaskModal('${t.id}')" title="Tolak Permohonan" class="text-xs bg-amber-50 hover:bg-amber-100 text-amber-800 px-2.5 py-1 rounded-lg border border-amber-200 font-bold transition-all">
-                             <i class="fa-solid fa-ban mr-1"></i>Tolak
-                         </button>
-                     ` : ''}
-                        <button onclick="deleteTaskByAdmin('${t.id}')" title="Hapus Tugasan" class="text-xs bg-rose-50 hover:bg-rose-100 text-rose-600 px-2 py-1 rounded-lg border border-rose-200 transition-all">
-                            <i class="fa-solid fa-trash-can"></i>
-                        </button>
+                    <td class="p-3 whitespace-nowrap">${getStatusBadge(t.status)}</td>
+                    <td class="p-3 text-center whitespace-nowrap">
+                        <div class="inline-flex items-center justify-center gap-1.5 flex-nowrap">
+                            ${t.status !== "Tugasan Selesai" && t.status !== "Tugasan Dibatalkan" && t.status !== "Ditolak" ? `
+                                <button onclick="openAdminAssignModal('${t.id}')" title="Assign Porter" class="inline-flex items-center whitespace-nowrap text-xs bg-indigo-50 hover:bg-indigo-100 text-indigo-700 px-2.5 py-1 rounded-lg border border-indigo-200 font-bold transition-all">
+                                    <i class="fa-solid fa-user-gear mr-1"></i>Assign
+                                </button>
+                                <button onclick="openRejectTaskModal('${t.id}')" title="Tolak Permohonan" class="inline-flex items-center whitespace-nowrap text-xs bg-amber-50 hover:bg-amber-100 text-amber-800 px-2.5 py-1 rounded-lg border border-amber-200 font-bold transition-all">
+                                    <i class="fa-solid fa-ban mr-1"></i>Tolak
+                                </button>
+                            ` : ''}
+                            <button onclick="deleteTaskByAdmin('${t.id}')" title="Hapus Tugasan" class="inline-flex items-center justify-center text-xs bg-rose-50 hover:bg-rose-100 text-rose-600 px-2 py-1 rounded-lg border border-rose-200 transition-all shrink-0">
+                                <i class="fa-solid fa-trash-can"></i>
+                            </button>
+                        </div>
                     </td>
                 </tr>
             `).join('');
@@ -7062,23 +6996,22 @@ async function handlePorterLogin(e) {
             }
             return `<span class="bg-gradient-to-r from-emerald-500 to-teal-600 text-white text-[10px] font-black px-2.5 py-1 rounded-full shadow-sm">RUTIN</span>`;
         }
-
-        function getStatusBadge(status) {
+function getStatusBadge(status) {
             if (status === "Permohonan Diterima") {
-                return `<span class="bg-amber-100 text-amber-900 border-2 border-amber-300 text-[10px] font-black px-3 py-1 rounded-full shadow-sm"><i class="fa-solid fa-inbox mr-1 text-amber-600"></i>Menunggu</span>`;
+                return `<span class="inline-flex items-center whitespace-nowrap bg-amber-100 text-amber-900 border-2 border-amber-300 text-[10px] font-black px-3 py-1 rounded-full shadow-sm"><i class="fa-solid fa-inbox mr-1 text-amber-600"></i>Menunggu</span>`;
             } else if (status === "Porter Telah Ditugaskan") {
-                return `<span class="bg-sky-100 text-sky-900 border-2 border-sky-300 text-[10px] font-black px-3 py-1 rounded-full shadow-sm"><i class="fa-solid fa-user-check mr-1 text-sky-600"></i>Ditugaskan</span>`;
+                return `<span class="inline-flex items-center whitespace-nowrap bg-sky-100 text-sky-900 border-2 border-sky-300 text-[10px] font-black px-3 py-1 rounded-full shadow-sm"><i class="fa-solid fa-user-check mr-1 text-sky-600"></i>Ditugaskan</span>`;
             } else if (status === "Menuju ke Lokasi") {
-                return `<span class="bg-indigo-100 text-indigo-900 border-2 border-indigo-300 text-[10px] font-black px-3 py-1 rounded-full shadow-sm"><i class="fa-solid fa-person-walking mr-1 text-indigo-600"></i>Dalam Perjalanan</span>`;
+                return `<span class="inline-flex items-center whitespace-nowrap bg-indigo-100 text-indigo-900 border-2 border-indigo-300 text-[10px] font-black px-3 py-1 rounded-full shadow-sm"><i class="fa-solid fa-person-walking mr-1 text-indigo-600"></i>Dalam Perjalanan</span>`;
             } else if (status === "Tugasan Sedang Dilaksanakan") {
-                return `<span class="bg-purple-100 text-purple-900 border-2 border-purple-300 text-[10px] font-black px-3 py-1 rounded-full shadow-sm"><i class="fa-solid fa-truck-medical mr-1 text-purple-600"></i>Sedang Dilaksana</span>`;
+                return `<span class="inline-flex items-center whitespace-nowrap bg-purple-100 text-purple-900 border-2 border-purple-300 text-[10px] font-black px-3 py-1 rounded-full shadow-sm"><i class="fa-solid fa-truck-medical mr-1 text-purple-600"></i>Sedang Dilaksana</span>`;
             } else if (status === "Tugasan Selesai") {
-                return `<span class="bg-emerald-100 text-emerald-900 border-2 border-emerald-300 text-[10px] font-black px-3 py-1 rounded-full shadow-sm"><i class="fa-solid fa-check mr-1 text-emerald-600"></i>Selesai</span>`;
-       } else if (status === "Ditolak") {
-             return `<span class="bg-rose-100 text-rose-900 border-2 border-rose-300 text-[10px] font-black px-3 py-1 rounded-full shadow-sm"><i class="fa-solid fa-ban mr-1 text-rose-600"></i>Ditolak</span>`;
-         }
-         return `<span class="bg-rose-100 text-rose-900 border-2 border-rose-300 text-[10px] font-black px-3 py-1 rounded-full shadow-sm">Dibatalkan</span>`;
-     }
+                return `<span class="inline-flex items-center whitespace-nowrap bg-emerald-100 text-emerald-900 border-2 border-emerald-300 text-[10px] font-black px-3 py-1 rounded-full shadow-sm"><i class="fa-solid fa-check mr-1 text-emerald-600"></i>Selesai</span>`;
+            } else if (status === "Ditolak") {
+                return `<span class="inline-flex items-center whitespace-nowrap bg-rose-100 text-rose-900 border-2 border-rose-300 text-[10px] font-black px-3 py-1 rounded-full shadow-sm"><i class="fa-solid fa-ban mr-1 text-rose-600"></i>Ditolak</span>`;
+            }
+            return `<span class="inline-flex items-center whitespace-nowrap bg-rose-100 text-rose-900 border-2 border-rose-300 text-[10px] font-black px-3 py-1 rounded-full shadow-sm">Dibatalkan</span>`;
+        }
 
         function showToast(msg, type = "info") {
             const container = document.getElementById('toast-container');
