@@ -2997,7 +2997,19 @@ function renderAdminLiveTable(filterKeyword = "") {
             logAudit(`Hapus Petugas Porter: ${nama}`);
         }
 
-   function renderPorterPerformanceTable() {
+function parseMasaKeMinit(timeStr) {
+            if (!timeStr || typeof timeStr !== 'string') return null;
+            const str = timeStr.trim().toUpperCase();
+            const match = str.match(/(\d{1,2})[:.](\d{2})/);
+            if (!match) return null;
+            let jam = parseInt(match[1], 10);
+            const minit = parseInt(match[2], 10);
+            if ((str.includes("PTG") || str.includes("PM") || str.includes("MLM")) && jam < 12) jam += 12;
+            else if ((str.includes("PG") || str.includes("AM")) && jam === 12) jam = 0;
+            return jam * 60 + minit;
+        }
+
+        function renderPorterPerformanceTable() {
             const tbody = document.getElementById('table-body-performance');
             if (!tbody) return;
 
@@ -3024,6 +3036,19 @@ function renderAdminLiveTable(filterKeyword = "") {
                     }
                 });
 
+                const avgMinutes = kiraanSah > 0 ? Math.round(totalMinit / kiraanSah) : 0;
+
+                return `
+                    <tr class="hover:bg-slate-50">
+                        <td class="p-3 font-bold text-slate-800">${nama}</td>
+                        <td class="p-3 text-center font-semibold text-blue-600">${totalAssigned}</td>
+                        <td class="p-3 text-center font-semibold text-emerald-600">${completed}</td>
+                        <td class="p-3 text-center font-bold">${rate}%</td>
+                        <td class="p-3 text-center text-slate-600">${kiraanSah > 0 ? avgMinutes + ' min' : '-'}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
                 const avgMinutes = kiraanSah > 0 ? Math.round(totalMinit / kiraanSah) : 0;
 
                 return `
