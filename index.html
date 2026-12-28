@@ -200,12 +200,16 @@
                                 Terus ke borang permohonan tugasan Porter baharu untuk unit anda.
                             </p>
                         </div>
-                        <div class="pt-6 relative z-10">
-                            <div class="w-full py-3 px-4 rounded-2xl bg-sky-50 group-hover:bg-blue-600 text-blue-700 group-hover:text-white font-extrabold text-xs flex items-center justify-between transition-all duration-300">
-                                <span>Buat Permohonan</span>
-                                <i class="fa-solid fa-arrow-right group-hover:translate-x-1 transition-transform"></i>
-                            </div>
-                        </div>
+                        <div class="pt-6 relative z-10 space-y-2.5">
+                         <div onclick="switchRole('pemohon')" class="w-full py-3 px-4 rounded-2xl bg-sky-50 group-hover:bg-blue-600 text-blue-700 group-hover:text-white font-extrabold text-xs flex items-center justify-between transition-all duration-300">
+                             <span>Buat Permohonan</span>
+                             <i class="fa-solid fa-arrow-right group-hover:translate-x-1 transition-transform"></i>
+                         </div>
+                         <button type="button" onclick="event.stopPropagation(); openCheckStatusModal();" class="w-full py-2.5 px-4 rounded-2xl bg-white hover:bg-sky-50 text-blue-700 border-2 border-sky-200 hover:border-blue-400 font-extrabold text-xs flex items-center justify-between transition-all duration-300 shadow-xs">
+                             <span><i class="fa-solid fa-magnifying-glass mr-1.5"></i>Semak Permohonan</span>
+                             <i class="fa-solid fa-chevron-right text-[10px]"></i>
+                         </button>
+                     </div>
                     </div>
 
                     <!-- KAD 2: STAFF PORTER / PPK -->
@@ -1437,6 +1441,36 @@
                     </button>
                 </div>
             </form>
+        </div>
+    </div>
+	<!-- Modal: Semak Status Permohonan oleh Pemohon -->
+    <div id="modal-check-status" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 space-y-4 max-h-[88vh] flex flex-col">
+            <div class="flex items-center justify-between border-b pb-3 shrink-0">
+                <div>
+                    <h3 class="font-extrabold text-slate-900 text-base flex items-center">
+                        <i class="fa-solid fa-magnifying-glass text-blue-600 mr-2"></i>Semak Status Permohonan
+                    </h3>
+                    <p class="text-[11px] text-slate-500">Masukkan No. Telefon atau alamat Emel yang digunakan semasa memohon.</p>
+                </div>
+                <button onclick="closeModal('modal-check-status')" class="text-slate-400 hover:text-slate-600">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <form onsubmit="handleCheckStatusSubmit(event)" class="flex gap-2 shrink-0">
+                <input type="text" id="input-check-query" placeholder="Cth: 019-9123456 atau nama@moh.gov.my" required class="flex-1 bg-slate-50 border-2 border-slate-200 rounded-2xl px-4 py-2.5 text-xs font-semibold focus:border-blue-500 focus:outline-none">
+                <button type="submit" id="btn-check-status-submit" class="px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-extrabold rounded-2xl text-xs shadow-md transition-all whitespace-nowrap">
+                    Cari
+                </button>
+            </form>
+
+            <div id="check-status-results" class="overflow-y-auto space-y-2.5 pr-1 flex-1 text-xs">
+                <div class="text-center py-8 text-slate-400">
+                    <i class="fa-solid fa-clipboard-question text-3xl mb-2 opacity-40"></i>
+                    <p>Rekod permohonan anda akan dipaparkan di sini.</p>
+                </div>
+            </div>
         </div>
     </div>
     <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col space-y-2 pointer-events-none"></div>
@@ -3740,7 +3774,69 @@ async function loadDataFromServer(pw = "") {
                 return false;
             }
         }
+function openCheckStatusModal() {
+            document.getElementById('input-check-query').value = "";
+            document.getElementById('check-status-results').innerHTML = `
+                <div class="text-center py-8 text-slate-400">
+                    <i class="fa-solid fa-clipboard-question text-3xl mb-2 opacity-40"></i>
+                    <p>Masukkan No. Telefon atau Emel di atas dan tekan <strong>Cari</strong>.</p>
+                </div>
+            `;
+            openModal('modal-check-status');
+        }
 
+        async function handleCheckStatusSubmit(e) {
+            e.preventDefault();
+            const query = document.getElementById('input-check-query').value.trim();
+            const btn = document.getElementById('btn-check-status-submit');
+            const resultsEl = document.getElementById('check-status-results');
+
+            if (query.length < 5) {
+                showToast("Sila masukkan No. Telefon atau Emel yang lengkap.", "error");
+                return;
+            }
+
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
+            resultsEl.innerHTML = `<div class="text-center py-8 text-slate-500"><i class="fa-solid fa-spinner fa-spin mr-1.5"></i>Mencari rekod anda...</div>`;
+
+            try {
+                const res = await fetch(`${GOOGLE_SCRIPT_URL}?action=checkStatus&query=${encodeURIComponent(query)}`);
+                const data = await res.json();
+
+                if (data.status !== "success" || !Array.isArray(data.records) || data.records.length === 0) {
+                    resultsEl.innerHTML = `
+                        <div class="text-center py-8 bg-slate-50 rounded-2xl border border-dashed border-slate-200 text-slate-500">
+                            <i class="fa-solid fa-folder-open text-2xl mb-1.5 text-slate-400"></i>
+                            <p class="font-bold text-slate-700">Tiada Rekod Ditemui</p>
+                            <p class="text-[11px] mt-0.5">Pastikan No. Telefon atau Emel sama seperti semasa permohonan dihantar.</p>
+                        </div>
+                    `;
+                    return;
+                }
+
+                resultsEl.innerHTML = data.records.map(r => `
+                    <div class="bg-slate-50 rounded-2xl border border-slate-200 p-3.5 space-y-1.5">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="font-mono font-black text-blue-900 text-xs">${r.noTugasan}</span>
+                            ${getStatusBadge(r.status)}
+                        </div>
+                        <div class="font-bold text-slate-800">${r.subJenis || '-'}</div>
+                        <div class="text-[11px] text-slate-600 font-semibold">${r.laluan || '-'}</div>
+                        <div class="text-[11px] text-slate-500 pt-1.5 border-t border-slate-200/80 space-y-0.5">
+                            <div><span class="font-semibold text-slate-700">Porter:</span> ${r.porter || 'Menunggu Agihan'}</div>
+                            <div><span class="font-semibold text-slate-700">Kemas Kini:</span> ${r.masa || '-'}</div>
+                            ${r.catatan && r.catatan !== "-" ? `<div class="text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2 py-1 mt-1"><strong>Catatan:</strong> ${r.catatan}</div>` : ''}
+                        </div>
+                    </div>
+                `).join('');
+            } catch (err) {
+                resultsEl.innerHTML = `<div class="text-center py-6 text-rose-600 font-bold">Ralat sambungan ke pelayan. Sila cuba sebentar lagi.</div>`;
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = 'Cari';
+            }
+        }
         // Jalankan secara automatik sebaik sahaja laman dibuka
         loadDataFromServer();
     </script>
