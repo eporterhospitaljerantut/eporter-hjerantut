@@ -6129,10 +6129,16 @@ async function handlePorterLogin(e) {
                             <div><span class="font-semibold text-slate-700">Diagnosa / Catatan:</span> ${t.diagnosa} &bull; ${t.catatan}</div>
                             <div class="text-slate-400"><i class="fa-regular fa-clock mr-1"></i>Tarikh: ${t.tarikh} | Masa: ${t.masaDiperlukan}</div>
                         </div>
-                        <button onclick="handleAcceptTaskByPorter('${t.id}')" class="w-full py-3.5 bg-blue-600 hover:bg-blue-700 active:scale-95 text-white font-extrabold rounded-xl shadow-lg shadow-blue-500/25 transition-all text-xs sm:text-sm flex items-center justify-center space-x-2">
-                            <i class="fa-solid fa-hand-holding-hand"></i>
-                            <span>[ TERIMA TUGASAN ]</span>
-                        </button>
+                       <div class="flex gap-2">
+                         <button onclick="handleAcceptTaskByPorter('${t.id}')" class="flex-1 py-3.5 bg-blue-600 hover:bg-blue-700 active:scale-95 text-white font-extrabold rounded-xl shadow-lg shadow-blue-500/25 transition-all text-xs sm:text-sm flex items-center justify-center space-x-2">
+                             <i class="fa-solid fa-hand-holding-hand"></i>
+                             <span>TERIMA</span>
+                         </button>
+                         <button onclick="openRejectTaskModal('${t.id}')" class="px-4 py-3.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-extrabold rounded-xl transition-all text-xs sm:text-sm flex items-center justify-center gap-1.5">
+                             <i class="fa-solid fa-ban"></i>
+                             <span>Tolak</span>
+                         </button>
+                     </div>
                     </div>
                 `).join('');
             }
