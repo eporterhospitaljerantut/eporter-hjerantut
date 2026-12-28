@@ -1412,6 +1412,33 @@
     </div>
 
     <!-- Toast Notification Container -->
+	<!-- Modal: Tolak Permohonan (Admin & Porter) -->
+    <div id="modal-reject-task" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4">
+            <div class="flex items-center justify-between border-b pb-3">
+                <div>
+                    <h3 class="font-extrabold text-rose-700 text-base flex items-center">
+                        <i class="fa-solid fa-ban mr-2"></i>Tolak Permohonan Tugasan
+                    </h3>
+                    <p id="reject-modal-task-id" class="text-xs font-mono font-bold text-slate-600">PT-XXXXXXXX-XXX</p>
+                </div>
+                <button onclick="closeModal('modal-reject-task')" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <form onsubmit="handleConfirmRejectTask(event)" class="space-y-3 text-xs">
+                <input type="hidden" id="reject-hidden-task-id">
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">Catatan / Sebab Penolakan <span class="text-rose-500">*</span></label>
+                    <textarea id="reject-reason-input" rows="3" placeholder="Nyatakan sebab permohonan ditolak (wajib diisi)..." required class="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 text-xs focus:ring-2 focus:ring-rose-500 focus:outline-none"></textarea>
+                </div>
+                <div class="flex gap-2 pt-2">
+                    <button type="button" onclick="closeModal('modal-reject-task')" class="w-1/2 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl">Batal</button>
+                    <button type="submit" class="w-1/2 py-2.5 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-xl shadow-md">
+                        SAHKAN TOLAK
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
     <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col space-y-2 pointer-events-none"></div>
 
     <!-- ========================================================================= -->
@@ -1429,7 +1456,7 @@
                 return;
             }
 
-            const payload = {
+const payload = {
                 password: sessionAuthPassword, // Wajib untuk kemas kini status oleh Porter/Admin
                 masa: new Date().toLocaleTimeString('ms-MY', { hour: '2-digit', minute: '2-digit' }) + ", " + new Date().toLocaleDateString('ms-MY'),
                 noTugasan: taskObj.id,
@@ -1442,7 +1469,8 @@
                 lokasiAmbil: taskObj.lokasiAmbil,
                 lokasiHantar: taskObj.lokasiHantar,
                 porter: taskObj.porter || "Menunggu Agihan",
-                status: taskObj.status
+                status: taskObj.status,
+                catatan: taskObj.catatan && taskObj.catatan !== "-" ? taskObj.catatan : ""
             };
 
             fetch(GOOGLE_SCRIPT_URL, {
@@ -2453,7 +2481,6 @@ async function handlePorterLogin(e) {
                             <div><span class="font-semibold text-slate-700">Diagnosa / Catatan:</span> ${t.diagnosa} &bull; ${t.catatan}</div>
                             <div class="text-slate-400"><i class="fa-regular fa-clock mr-1"></i>Tarikh: ${t.tarikh} | Masa: ${t.masaDiperlukan}</div>
                         </div>
-
                         <button onclick="handleAcceptTaskByPorter('${t.id}')" class="w-full py-3.5 bg-blue-600 hover:bg-blue-700 active:scale-95 text-white font-extrabold rounded-xl shadow-lg shadow-blue-500/25 transition-all text-xs sm:text-sm flex items-center justify-center space-x-2">
                             <i class="fa-solid fa-hand-holding-hand"></i>
                             <span>[ TERIMA TUGASAN ]</span>
@@ -2704,11 +2731,14 @@ async function handlePorterLogin(e) {
                     </td>
                     <td class="p-3">${getStatusBadge(t.status)}</td>
                     <td class="p-3 text-center space-x-1">
-                        ${t.status !== "Tugasan Selesai" && t.status !== "Tugasan Dibatalkan" ? `
-                            <button onclick="openAdminAssignModal('${t.id}')" title="Assign Porter" class="text-xs bg-indigo-50 hover:bg-indigo-100 text-indigo-700 px-2.5 py-1 rounded-lg border border-indigo-200 font-bold transition-all">
-                                <i class="fa-solid fa-user-gear mr-1"></i>Assign
-                            </button>
-                        ` : ''}
+                     ${t.status !== "Tugasan Selesai" && t.status !== "Tugasan Dibatalkan" && t.status !== "Ditolak" ? `
+                         <button onclick="openAdminAssignModal('${t.id}')" title="Assign Porter" class="text-xs bg-indigo-50 hover:bg-indigo-100 text-indigo-700 px-2.5 py-1 rounded-lg border border-indigo-200 font-bold transition-all">
+                             <i class="fa-solid fa-user-gear mr-1"></i>Assign
+                         </button>
+                         <button onclick="openRejectTaskModal('${t.id}')" title="Tolak Permohonan" class="text-xs bg-amber-50 hover:bg-amber-100 text-amber-800 px-2.5 py-1 rounded-lg border border-amber-200 font-bold transition-all">
+                             <i class="fa-solid fa-ban mr-1"></i>Tolak
+                         </button>
+                     ` : ''}
                         <button onclick="deleteTaskByAdmin('${t.id}')" title="Hapus Tugasan" class="text-xs bg-rose-50 hover:bg-rose-100 text-rose-600 px-2 py-1 rounded-lg border border-rose-200 transition-all">
                             <i class="fa-solid fa-trash-can"></i>
                         </button>
@@ -3006,12 +3036,73 @@ async function handlePorterLogin(e) {
             logAudit("Tukar Kata Laluan Porter");
         }
 
-        function resetAllTaskData() {
-            appData.tasks = [];
+      function openRejectTaskModal(taskId) {
+            document.getElementById('reject-hidden-task-id').value = taskId;
+            document.getElementById('reject-modal-task-id').textContent = taskId;
+            document.getElementById('reject-reason-input').value = "";
+            openModal('modal-reject-task');
+        }
+
+        function handleConfirmRejectTask(e) {
+            e.preventDefault();
+            const taskId = document.getElementById('reject-hidden-task-id').value;
+            const reason = document.getElementById('reject-reason-input').value.trim();
+
+            if (!reason) {
+                showToast("Catatan sebab penolakan wajib diisi!", "error");
+                return;
+            }
+
+            const task = appData.tasks.find(t => t.id === taskId);
+            if (!task) return;
+
+            const timeNow = new Date().toLocaleTimeString('ms-MY', { hour: '2-digit', minute: '2-digit' });
+            const actorName = currentRole === 'admin'
+                ? "Admin / Penyelia"
+                : (currentPorterSession ? currentPorterSession.name : "Staf Porter");
+
+            task.status = "Ditolak";
+            task.porter = actorName;
+            task.catatan = reason;
+            if (!Array.isArray(task.logs)) task.logs = [];
+            task.logs.push({
+                time: timeNow,
+                note: `Permohonan DITOLAK oleh ${actorName}. Sebab: ${reason}`
+            });
+
             saveData();
-            showToast("Semua data tugasan telah dipadam secara kekal.", "info");
-            logAudit("Admin Reset Semua Data Permohonan");
+            hantarNotifikasiKeGoogle(task);
+            closeModal('modal-reject-task');
+            showToast(`Permohonan ${taskId} telah ditolak.`, "info");
+            logAudit(`Tolak Permohonan: ${taskId} (Sebab: ${reason})`, taskId);
             renderAllViews();
+        }
+
+        async function resetAllTaskData() {
+            if (!confirm("AMARAN: Semua rekod permohonan di dalam Google Sheet dan dashboard akan dipadam secara kekal. Teruskan?")) {
+                return;
+            }
+
+            try {
+                await fetch(GOOGLE_SCRIPT_URL, {
+                    method: "POST",
+                    mode: "no-cors",
+                    headers: { "Content-Type": "text/plain;charset=utf-8" },
+                    body: JSON.stringify({
+                        action: "resetAllData",
+                        password: sessionAuthPassword
+                    })
+                });
+
+                appData.tasks = [];
+                localStorage.removeItem('eporter_tasks');
+                saveData();
+                showToast("Semua data tugasan di Google Sheet & dashboard telah dipadam kekal.", "success");
+                logAudit("Admin Reset Semua Data Permohonan");
+                renderAllViews();
+            } catch (err) {
+                showToast("Ralat sambungan semasa memadam data di pelayan: " + err.message, "error");
+            }
         }
 
         function renderAuditLogs() {
@@ -3328,8 +3419,8 @@ async function handlePorterLogin(e) {
                 return `<span class="bg-purple-100 text-purple-900 border-2 border-purple-300 text-[10px] font-black px-3 py-1 rounded-full shadow-sm"><i class="fa-solid fa-truck-medical mr-1 text-purple-600"></i>Sedang Dilaksana</span>`;
             } else if (status === "Tugasan Selesai") {
                 return `<span class="bg-emerald-100 text-emerald-900 border-2 border-emerald-300 text-[10px] font-black px-3 py-1 rounded-full shadow-sm"><i class="fa-solid fa-check mr-1 text-emerald-600"></i>Selesai</span>`;
-            }
-            return `<span class="bg-rose-100 text-rose-900 border-2 border-rose-300 text-[10px] font-black px-3 py-1 rounded-full shadow-sm">Dibatalkan</span>`;
+            } else if (status === "Ditolak") {
+             return `<span class="bg-rose-100 text-rose-900 border-2 border-rose-300 text-[10px] font-black px-3 py-1 rounded-full shadow-sm"><i class="fa-solid fa-ban mr-1 text-rose-600"></i>Ditolak</span>`;
         }
 
         function showToast(msg, type = "info") {
@@ -3587,7 +3678,7 @@ async function loadDataFromServer(pw = "") {
                             peralatan: ["Tiada peralatan khas"],
                             tarikh: tarikhStr,
                             masaDiperlukan: createdAtStr,
-                            catatan: "-",
+                           catatan: String(r.catatan || "-"),
                             status: String(r.status || "Permohonan Diterima"),
                             porter: (r.porter && r.porter !== "Menunggu Agihan") ? String(r.porter) : null,
                             porterAcceptedAt: (r.porter && r.porter !== "Menunggu Agihan") ? createdAtStr : null,
