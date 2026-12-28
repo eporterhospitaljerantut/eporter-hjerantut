@@ -109,7 +109,7 @@
                         <div class="pt-1.5 flex justify-center sm:justify-start">
                             <a href="tel:092663333" class="inline-flex items-center gap-2.5 bg-blue-900/80 hover:bg-blue-800 border border-blue-300/30 text-white font-bold px-5 py-2.5 rounded-2xl text-xs shadow-md transition-all">
                                 <i class="fa-solid fa-headset text-amber-300 text-sm"></i>
-                                <span>Talian Unit Porter: 09-266 3333 (Ext 2301)</span>
+                                <span>Talian Unit Porter: 09-266 3333 (Ext 2311)</span>
                             </a>
                         </div>
                     </div>
@@ -3419,9 +3419,11 @@ async function handlePorterLogin(e) {
                 return `<span class="bg-purple-100 text-purple-900 border-2 border-purple-300 text-[10px] font-black px-3 py-1 rounded-full shadow-sm"><i class="fa-solid fa-truck-medical mr-1 text-purple-600"></i>Sedang Dilaksana</span>`;
             } else if (status === "Tugasan Selesai") {
                 return `<span class="bg-emerald-100 text-emerald-900 border-2 border-emerald-300 text-[10px] font-black px-3 py-1 rounded-full shadow-sm"><i class="fa-solid fa-check mr-1 text-emerald-600"></i>Selesai</span>`;
-            } else if (status === "Ditolak") {
+       } else if (status === "Ditolak") {
              return `<span class="bg-rose-100 text-rose-900 border-2 border-rose-300 text-[10px] font-black px-3 py-1 rounded-full shadow-sm"><i class="fa-solid fa-ban mr-1 text-rose-600"></i>Ditolak</span>`;
-        }
+         }
+         return `<span class="bg-rose-100 text-rose-900 border-2 border-rose-300 text-[10px] font-black px-3 py-1 rounded-full shadow-sm">Dibatalkan</span>`;
+     }
 
         function showToast(msg, type = "info") {
             const container = document.getElementById('toast-container');
