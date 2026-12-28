@@ -3049,21 +3049,7 @@ function parseMasaKeMinit(timeStr) {
                 `;
             }).join('');
         }
-                const avgMinutes = kiraanSah > 0 ? Math.round(totalMinit / kiraanSah) : 0;
-
-                return `
-                    <tr class="hover:bg-slate-50">
-                        <td class="p-3 font-bold text-slate-800">${nama}</td>
-                        <td class="p-3 text-center font-semibold text-blue-600">${totalAssigned}</td>
-                        <td class="p-3 text-center font-semibold text-emerald-600">${completed}</td>
-                        <td class="p-3 text-center font-bold">${rate}%</td>
-                        <td class="p-3 text-center text-slate-600">${kiraanSah > 0 ? avgMinutes + ' min' : '-'}</td>
-                    </tr>
-                `;
-            }).join('');
-        }
-
-        function updateAdminPassword() {
+            function updateAdminPassword() {
             const newPw = document.getElementById('input-new-admin-pw').value;
             if (newPw.trim().length < 4) {
                 showToast("Kata laluan Admin sekurang-kurangnya 4 aksara.", "error");
