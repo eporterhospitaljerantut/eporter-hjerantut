@@ -1470,7 +1470,9 @@ const payload = {
                 lokasiHantar: taskObj.lokasiHantar,
                 porter: taskObj.porter || "Menunggu Agihan",
                 status: taskObj.status,
-                catatan: taskObj.catatan && taskObj.catatan !== "-" ? taskObj.catatan : ""
+                catatan: taskObj.catatan && taskObj.catatan !== "-" ? taskObj.catatan : "",
+                masaTerima: taskObj.porterAcceptedAt || "",
+                masaSelesai: taskObj.completedAt || ""
             };
 
             fetch(GOOGLE_SCRIPT_URL, {
@@ -3044,7 +3046,7 @@ function parseMasaKeMinit(timeStr) {
                         <td class="p-3 text-center font-semibold text-blue-600">${totalAssigned}</td>
                         <td class="p-3 text-center font-semibold text-emerald-600">${completed}</td>
                         <td class="p-3 text-center font-bold">${rate}%</td>
-                        <td class="p-3 text-center text-slate-600">${kiraanSah > 0 ? avgMinutes + ' min' : '-'}</td>
+                       <td class="p-3 text-center text-slate-600">${kiraanSah > 0 ? (avgMinutes === 0 ? '< 1 min' : avgMinutes + ' min') : '-'}</td>
                     </tr>
                 `;
             }).join('');
@@ -3721,9 +3723,9 @@ async function loadDataFromServer(pw = "") {
                            catatan: String(r.catatan || "-"),
                             status: String(r.status || "Permohonan Diterima"),
                             porter: (r.porter && r.porter !== "Menunggu Agihan") ? String(r.porter) : null,
-                            porterAcceptedAt: (r.porter && r.porter !== "Menunggu Agihan") ? createdAtStr : null,
-                            porterArrivedAt: null,
-                            completedAt: r.status === "Tugasan Selesai" ? createdAtStr : null,
+                            porterAcceptedAt: r.masaTerima || ((r.porter && r.porter !== "Menunggu Agihan") ? createdAtStr : null),
+							porterArrivedAt: null,
+							completedAt: r.masaSelesai || (r.status === "Tugasan Selesai" ? createdAtStr : null),
                             createdAt: createdAtStr,
                             logs: []
                         };
