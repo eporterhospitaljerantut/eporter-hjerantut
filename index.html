@@ -3093,7 +3093,7 @@ savePortersToServer();
                             <button onclick="openEditPorterModal(${index})" class="text-indigo-700 hover:bg-indigo-100 text-xs px-2.5 py-1.5 rounded-lg bg-indigo-50 border border-indigo-200 font-bold transition-all">
                                 <i class="fa-solid fa-pen-to-square mr-1"></i>Edit
                             </button>
-                            <button onclick="deletePorterByIndex(${index})" class="text-rose-700 hover:bg-rose-100 text-xs px-2.5 py-1.5 rounded-lg bg-rose-50 border border-rose-200 font-bold transition-all">
+                            <button onclick="ByIndex(${index})" class="text-rose-700 hover:bg-rose-100 text-xs px-2.5 py-1.5 rounded-lg bg-rose-50 border border-rose-200 font-bold transition-all">
                                 <i class="fa-solid fa-trash-can mr-1"></i>Hapus
                             </button>
                         </td>
@@ -3148,20 +3148,39 @@ const editFotoInput = document.getElementById('edit-porter-foto');
             logAudit(`Edit Petugas Porter: ${name}`);
         }
 
-        function deletePorterByIndex(index) {
-            const p = appData.porters[index];
-            if (!p) return;
-            const nama = typeof p === 'string' ? p : p.name;
+  async function deletePorterByIndex(index) {
+    const p = appData.porters[index];
+    if (!p) return;
+    const nama = typeof p === 'string' ? p : p.name;
 
-            if (!confirm(`Adakah anda pasti mahu memadam ${nama} daripada senarai Porter?`)) return;
+    if (!confirm(`Adakah anda pasti mahu memadam ${nama} daripada senarai Porter?`)) return;
 
-            appData.porters.splice(index, 1);
-            saveData();
-            populatePorterSelectModals();
-            renderPortersList();
-            showToast(`Petugas ${nama} telah dipadamkan.`, "info");
+    appData.porters.splice(index, 1);
+    saveData();
+    populatePorterSelectModals();
+    renderPortersList();
+    showToast(`Memadam ${nama} dari pelayan...`, "info");
+
+    try {
+        const res = await fetch(GOOGLE_SCRIPT_URL, {
+            method: 'POST',
+            body: JSON.stringify({
+                action: 'savePorters',
+                password: sessionAuthPassword,
+                porters: appData.porters
+            })
+        });
+        const data = await res.json();
+        if (data.result === 'success' || data.status === 'success') {
+            showToast(`Petugas ${nama} & gambarnya telah dipadamkan.`, "success");
             logAudit(`Hapus Petugas Porter: ${nama}`);
+        } else {
+            showToast(`Gagal segerak ke Google Sheet: ${data.message || 'Ralat pelayan'}`, "error");
         }
+    } catch (err) {
+        showToast("Ralat sambungan semasa memadam dari pelayan.", "error");
+    }
+}
 
 function parseMasaKeMinit(timeStr) {
             if (!timeStr || typeof timeStr !== 'string') return null;
