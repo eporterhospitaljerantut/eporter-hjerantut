@@ -3950,12 +3950,23 @@ function openCheckStatusModal() {
                     `;
                     return;
                 }
-      resultsEl.innerHTML = data.records.map(r => {
+     const porterList = Array.isArray(data.porters) ? data.porters : (appData.porters || []);
+				resultsEl.innerHTML = data.records.map(r => {
                     const bolehUbah = r.status === "Permohonan Diterima";
                     const laluanParts = String(r.laluan || "").split("->");
                     const ambilVal = laluanParts[0] ? laluanParts[0].trim() : "";
                     const hantarVal = laluanParts[1] ? laluanParts[1].trim() : "";
-
+					const porterObj = r.porter ? porterList.find(p => p.name === r.porter) : null;
+             	   const porterFoto = porterObj && porterObj.foto ? porterObj.foto : '';
+              	  const porterBadge = r.porter
+                    ? `<div class="flex items-center gap-2 mt-1.5">
+                        ${porterFoto
+                            ? `<img src="${porterFoto}" alt="${r.porter}" class="w-7 h-7 rounded-full object-cover border border-slate-200 shrink-0">`
+                            : `<div class="w-7 h-7 rounded-full bg-blue-100 text-blue-700 font-black text-[10px] flex items-center justify-center shrink-0">${r.porter.charAt(0).toUpperCase()}</div>`
+                        }
+                        <span class="font-bold text-slate-800">${r.porter}</span>
+                    </div>`
+                    : `<span class="text-slate-400 italic">Belum ditugaskan</span>`;
                     return `
                         <div class="bg-slate-50 rounded-2xl border border-slate-200 p-3.5 space-y-1.5">
                             <div class="flex items-center justify-between gap-2">
