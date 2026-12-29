@@ -2914,6 +2914,11 @@ function renderAdminLiveTable(filterKeyword = "") {
                     <td class="p-3 whitespace-nowrap">${getStatusBadge(t.status)}</td>
                     <td class="p-3 text-center whitespace-nowrap">
                         <div class="inline-flex items-center justify-center gap-1.5 flex-nowrap">
+						${t.gambarBukti ? `
+        <a href="${t.gambarBukti}" target="_blank" title="Lihat Bukti Tugasan" class="inline-flex items-center whitespace-nowrap text-xs bg-emerald-50 hover:bg-emerald-100 text-emerald-700 px-2.5 py-1 rounded-lg border border-emerald-200 font-bold transition-all">
+            <i class="fa-solid fa-camera mr-1"></i>Bukti
+        </a>
+    ` : ''}
                             ${t.status !== "Tugasan Selesai" && t.status !== "Tugasan Dibatalkan" && t.status !== "Ditolak" ? `
                                 <button onclick="openAdminAssignModal('${t.id}')" title="Assign Porter" class="inline-flex items-center whitespace-nowrap text-xs bg-indigo-50 hover:bg-indigo-100 text-indigo-700 px-2.5 py-1 rounded-lg border border-indigo-200 font-bold transition-all">
                                     <i class="fa-solid fa-user-gear mr-1"></i>Assign
@@ -4041,7 +4046,14 @@ function openCheckStatusModal() {
                                <div><span class="font-semibold text-slate-700">Porter:</span> ${porterBadge}</div>
                                 <div><span class="font-semibold text-slate-700">Kemas Kini:</span> ${r.masa || '-'}</div>
                                 ${r.catatan && r.catatan !== "-" ? `<div class="text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2 py-1 mt-1"><strong>Catatan:</strong> ${r.catatan}</div>` : ''}
-                            </div>
+                        	   ${r.gambarBukti ? `
+			   				 <div class="pt-2">
+        <a href="${r.gambarBukti}" target="_blank" class="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-3 py-1.5 rounded-xl transition-all">
+            <i class="fa-solid fa-camera"></i>Lihat Bukti Tugasan
+        </a>
+    </div>
+` : ''}
+							</div>
                             ${bolehUbah ? `
                                 <div class="flex gap-2 pt-2">
                                     <button type="button" onclick="openApplicantEditModal('${r.noTugasan}', '${(r.subJenis || '').replace(/'/g, "\\'")}', '${r.keutamaan || 'BIASA'}', '${ambilVal.replace(/'/g, "\\'")}', '${hantarVal.replace(/'/g, "\\'")}', '${(r.catatan || '').replace(/'/g, "\\'")}')" class="flex-1 py-2 bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 rounded-xl font-bold text-[11px]">
