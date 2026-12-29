@@ -750,7 +750,7 @@
                 </div>
 
                 <div id="sub-porter-my" class="hidden space-y-4">
-                    <h3 class="font-black text-slate-900 text-base sm:text-lg">Tugasan Aktif Anda (Kemas Kini Butang Besar)</h3>
+                    <h3 class="font-black text-slate-900 text-base sm:text-lg">Tugasan Aktif Anda</h3>
                     <div id="porter-my-active-list" class="space-y-4"></div>
                 </div>
 
@@ -3030,7 +3030,7 @@ function renderAdminLiveTable(filterKeyword = "") {
 	   		const fotoInput = document.getElementById('input-porter-foto');
             let fotoUrl = "";
             if (fotoInput && fotoInput.files && fotoInput.files[0]) {
-                showToast("Memuat naik gambar ke Google Drive...", "info");
+                //showToast("Memuat naik gambar ke Google Drive...", "info");
                 try {
                     fotoUrl = await uploadPorterPhotoToDrive(fotoInput.files[0], newId);
                 } catch (err) {
