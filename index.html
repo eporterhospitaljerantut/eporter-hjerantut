@@ -3207,7 +3207,7 @@ async function deletePorterByIndex(index) {
     saveData();
     populatePorterSelectModals();
     renderPortersList();
-    showToast(`Memadam ${nama} dari Google Sheet...`, "info");
+    showToast(`Memadam ${nama} dari senarai porter...`, "info");
 
     // 2. Hantar senarai terkini ke Google Sheet guna mode: 'no-cors' (sama seperti savePortersToServer)
     try {
@@ -3221,7 +3221,7 @@ async function deletePorterByIndex(index) {
                 porters: appData.porters
             })
         });
-        showToast(`Petugas ${nama} berjaya dipadam dari Google Sheet.`, "success");
+        showToast(`Petugas ${nama} berjaya dipadam dari senarai porter.`, "success");
         logAudit(`Hapus Petugas Porter: ${nama}`);
     } catch (err) {
         showToast("Ralat sambungan semasa memadam dari pelayan.", "error");
