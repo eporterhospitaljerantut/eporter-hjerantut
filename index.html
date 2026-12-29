@@ -3030,7 +3030,7 @@ function renderAdminLiveTable(filterKeyword = "") {
 	   		const fotoInput = document.getElementById('input-porter-foto');
             let fotoUrl = "";
             if (fotoInput && fotoInput.files && fotoInput.files[0]) {
-                //showToast("Memuat naik gambar ke Google Drive...", "info");
+                showToast("loading..", "info");
                 try {
                     fotoUrl = await uploadPorterPhotoToDrive(fotoInput.files[0], newId);
                 } catch (err) {
