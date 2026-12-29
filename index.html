@@ -1379,8 +1379,13 @@
                 <h3 class="font-extrabold text-slate-900 text-lg">Sahkan Tugasan Selesai</h3>
                 <p id="modal-complete-task-id" class="text-xs font-mono font-bold text-blue-600">PT-XXXXXXXX-XXX</p>
             </div>
-            <form onsubmit="handleConfirmTaskDone(event)" class="space-y-3 text-xs">
+         <form onsubmit="handleConfirmTaskDone(event)" class="space-y-3 text-xs">
                 <input type="hidden" id="modal-complete-hidden-id">
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">Gambar Bukti Kerja Siap</label>
+                    <input type="file" id="modal-complete-proof" accept="image/*" capture="environment" onchange="previewCompleteProof(this)" class="w-full text-xs text-slate-600 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-emerald-50 file:text-emerald-700 hover:file:bg-emerald-100">
+                    <img id="modal-complete-proof-preview" class="mt-2 hidden w-full max-h-40 object-cover rounded-xl border border-slate-200">
+                </div>
                 <div>
                     <label class="block font-bold text-slate-700 mb-1">Catatan Penyelesaian Porter (Pilihan)</label>
                     <textarea id="modal-complete-notes" rows="2" placeholder="Cth: Pesakit telah selamat diserahkan kepada SN Wad 1" class="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 text-xs focus:ring-2 focus:ring-emerald-500"></textarea>
@@ -1560,8 +1565,10 @@ const payload = {
                 porter: taskObj.porter || "Menunggu Agihan",
                 status: taskObj.status,
                 catatan: taskObj.catatan && taskObj.catatan !== "-" ? taskObj.catatan : "",
-                masaTerima: taskObj.porterAcceptedAt || "",
-                masaSelesai: taskObj.completedAt || ""
+             	 masaTerima: taskObj.porterAcceptedAt || "",
+				masaSelesai: taskObj.completedAt || "",
+				buktiBase64: taskObj.buktiBase64 || "",
+				buktiMimeType: taskObj.buktiMimeType || ""
             };
 
             fetch(GOOGLE_SCRIPT_URL, {
@@ -2759,32 +2766,67 @@ async function handlePorterLogin(e) {
             document.getElementById('modal-complete-notes').value = "";
             openModal('modal-porter-complete');
         }
+let tempProofBase64 = "";
+let tempProofMime = "";
 
-        function handleConfirmTaskDone(e) {
-            e.preventDefault();
-            const taskId = document.getElementById('modal-complete-hidden-id').value;
-            const notes = document.getElementById('modal-complete-notes').value;
-            const task = appData.tasks.find(t => t.id === taskId);
-            if (!task) return;
+function previewCompleteProof(input) {
+    const preview = document.getElementById('modal-complete-proof-preview');
+    const file = input.files && input.files[0];
+    if (!file) {
+        tempProofBase64 = "";
+        tempProofMime = "";
+        if (preview) preview.classList.add('hidden');
+        return;
+    }
 
-            const timeNow = new Date().toLocaleTimeString('ms-MY', { hour: '2-digit', minute: '2-digit' });
-            task.status = "Tugasan Selesai";
-            task.completedAt = timeNow;
-            task.porterNotes = notes || "Tugasan disempurnakan dengan baik.";
-            task.logs.push({
-                time: timeNow,
-                note: `Tugasan disahkan SELESAI oleh ${currentPorterSession ? currentPorterSession.name : 'Porter'}. Catatan: ${task.porterNotes}`
-            });
-
-            saveData();
-            hantarNotifikasiKeGoogle(task);
-            closeModal('modal-porter-complete');
-            showToast(`Alhamdulillah! Tugasan ${taskId} telah selesai disempurnakan.`, "success");
-            logAudit(`Tugasan Selesai: ${taskId}`, taskId);
-
-            setPorterSubTab('done');
-            renderAllViews();
+    const reader = new FileReader();
+    reader.onload = function(e) {
+        tempProofBase64 = e.target.result;
+        tempProofMime = file.type || "image/jpeg";
+        if (preview) {
+            preview.src = tempProofBase64;
+            preview.classList.remove('hidden');
         }
+    };
+    reader.readAsDataURL(file);
+}
+
+function handleConfirmTaskDone(e) {
+    e.preventDefault();
+    const taskId = document.getElementById('modal-complete-hidden-id').value;
+    const notes = document.getElementById('modal-complete-notes').value;
+    const task = appData.tasks.find(t => t.id === taskId);
+    if (!task) return;
+
+    const timeNow = new Date().toLocaleTimeString('ms-MY', { hour: '2-digit', minute: '2-digit' });
+    task.status = "Tugasan Selesai";
+    task.completedAt = timeNow;
+    task.porterNotes = notes || "Tugasan disempurnakan dengan baik.";
+    task.buktiBase64 = tempProofBase64 || "";
+    task.buktiMimeType = tempProofMime || "";
+    task.logs.push({
+        time: timeNow,
+        note: `Tugasan disahkan SELESAI oleh ${currentPorterSession ? currentPorterSession.name : 'Porter'}. Catatan: ${task.porterNotes}`
+    });
+
+    saveData();
+    hantarNotifikasiKeGoogle(task);
+
+    // Kosongkan gambar & input selepas hantar
+    tempProofBase64 = "";
+    tempProofMime = "";
+    const fileInput = document.getElementById('modal-complete-proof');
+    const preview = document.getElementById('modal-complete-proof-preview');
+    if (fileInput) fileInput.value = "";
+    if (preview) preview.classList.add('hidden');
+
+    closeModal('modal-porter-complete');
+    showToast(`Alhamdulillah! Tugasan ${taskId} telah selesai disempurnakan.`, "success");
+    logAudit(`Tugasan Selesai: ${taskId}`, taskId);
+
+    setPorterSubTab('done');
+    renderAllViews();
+}
 
         // -------------------------------------------------------------------------
         // 8. DASHBOARD ADMIN & KAWALAN STAF PORTER (EDIT / DELETE)
@@ -3915,6 +3957,7 @@ async function loadDataFromServer(pw = "") {
                             porterAcceptedAt: r.masaTerima || ((r.porter && r.porter !== "Menunggu Agihan") ? createdAtStr : null),
 							porterArrivedAt: null,
 							completedAt: r.masaSelesai || (r.status === "Tugasan Selesai" ? createdAtStr : null),
+							gambarBukti: r.gambarBukti || "",
                             createdAt: createdAtStr,
                             logs: []
                         };
