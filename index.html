@@ -3172,7 +3172,7 @@ const editFotoInput = document.getElementById('edit-porter-foto');
         });
         const data = await res.json();
         if (data.result === 'success' || data.status === 'success') {
-            showToast(`Petugas ${nama} & gambarnya telah dipadamkan.`, "success");
+            showToast(`Petugas ${nama} & gambar telah dipadamkan.`, "success");
             logAudit(`Hapus Petugas Porter: ${nama}`);
         } else {
             showToast(`Gagal segerak ke Google Sheet: ${data.message || 'Ralat pelayan'}`, "error");
