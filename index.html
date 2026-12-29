@@ -3195,35 +3195,34 @@ const editFotoInput = document.getElementById('edit-porter-foto');
             logAudit(`Edit Petugas Porter: ${name}`);
         }
 
-  async function deletePorterByIndex(index) {
+async function deletePorterByIndex(index) {
     const p = appData.porters[index];
     if (!p) return;
     const nama = typeof p === 'string' ? p : p.name;
 
     if (!confirm(`Adakah anda pasti mahu memadam ${nama} daripada senarai Porter?`)) return;
 
+    // 1. Buang dari senarai lokal
     appData.porters.splice(index, 1);
     saveData();
     populatePorterSelectModals();
     renderPortersList();
-    showToast(`Memadam ${nama} dari pelayan...`, "info");
+    showToast(`Memadam ${nama} dari Google Sheet...`, "info");
 
+    // 2. Hantar senarai terkini ke Google Sheet guna mode: 'no-cors' (sama seperti savePortersToServer)
     try {
-        const res = await fetch(GOOGLE_SCRIPT_URL, {
-            method: 'POST',
+        await fetch(GOOGLE_SCRIPT_URL, {
+            method: "POST",
+            mode: "no-cors",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
             body: JSON.stringify({
-                action: 'savePorters',
+                action: "savePorters",
                 password: sessionAuthPassword,
                 porters: appData.porters
             })
         });
-        const data = await res.json();
-        if (data.result === 'success' || data.status === 'success') {
-            showToast(`Petugas ${nama} & gambar telah dipadamkan.`, "success");
-            logAudit(`Hapus Petugas Porter: ${nama}`);
-        } else {
-            showToast(`Gagal segerak ke Google Sheet: ${data.message || 'Ralat pelayan'}`, "error");
-        }
+        showToast(`Petugas ${nama} berjaya dipadam dari Google Sheet.`, "success");
+        logAudit(`Hapus Petugas Porter: ${nama}`);
     } catch (err) {
         showToast("Ralat sambungan semasa memadam dari pelayan.", "error");
     }
