@@ -4161,12 +4161,31 @@ function openCheckStatusModal() {
                 showToast("Ralat membatalkan permohonan.", "error");
             }
         }
-       // =========================================================================
-// AUTO-REFRESH PINTAR (SETIAP 15 SAAT) UNTUK PORTER & ADMIN
+  // Tarik kiraan statistik awam terus dari Google Sheet untuk 3 kad utama
+async function loadPublicStats() {
+    if (!GOOGLE_SCRIPT_URL) return;
+    try {
+        const res = await fetch(`${GOOGLE_SCRIPT_URL}?action=getPublicStats`);
+        const data = await res.json();
+        if (data.status === "success") {
+            const totalEl = document.getElementById('portal-stat-total');
+            const queueEl = document.getElementById('portal-stat-queue');
+            const runEl = document.getElementById('portal-stat-running');
+            if (totalEl) totalEl.textContent = data.total;
+            if (queueEl) queueEl.textContent = data.queue;
+            if (runEl) runEl.textContent = data.running;
+        }
+    } catch (err) {
+        console.log("Ralat memuat turun statistik awam:", err);
+    }
+}
+
+// =========================================================================
+// AUTO-REFRESH PINTAR (SETIAP 15 SAAT)
 // =========================================================================
 function startAutoRefresh() {
     setInterval(async () => {
-        // Hanya auto-refresh jika Porter atau Admin sedang log masuk
+        // 1. Jika Porter atau Admin sedang log masuk, segerak rekod penuh
         if ((currentRole === 'porter' || currentRole === 'admin') && sessionAuthPassword) {
             const prevCount = appData.tasks.length;
             const ok = await loadDataFromServer(sessionAuthPassword);
@@ -4174,12 +4193,16 @@ function startAutoRefresh() {
                 const newCount = appData.tasks.length - prevCount;
                 showToast(`🔔 ${newCount} permohonan tugasan baharu masuk!`, "info");
             }
+        } else {
+            // 2. Di halaman utama (Pemohon/Awam), auto-kemas kini 3 kad statistik sahaja
+            loadPublicStats();
         }
-    }, 15000); // 15000 ms = 15 saat
+    }, 15000);
 }
 
 // Jalankan secara automatik sebaik sahaja laman dibuka
 loadDataFromServer();
+loadPublicStats();
 startAutoRefresh();
     </script>
 </body>
