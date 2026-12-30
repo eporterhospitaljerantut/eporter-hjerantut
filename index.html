@@ -1006,14 +1006,17 @@
                         <h4 class="font-extrabold text-slate-900 text-sm">Laporan Prestasi Operasi Porter</h4>
                         <p class="text-xs text-slate-500">Analisis beban kerja dan purata masa penyelesaian perkhidmatan.</p>
                     </div>
-                    <div class="flex items-center gap-2">
-                        <select id="stat-month-filter" onchange="renderCharts()" class="text-xs bg-slate-50 border border-slate-300 rounded-xl px-3 py-1.5 font-medium">
-                            <option value="2026-09">September 2026</option>
-                            <option value="2026-10">Oktober 2026</option>
-                            <option value="2026-11">November 2026</option>
-                            <option value="2026-12">Disember 2026</option>
-                        </select>
-                    </div>
+         <div class="flex items-center gap-2">
+    <select id="stat-month-filter" onchange="renderCharts()" class="text-xs bg-slate-50 border border-slate-300 rounded-xl px-3 py-1.5 font-medium">
+        <option value="2026-09">September 2026</option>
+        <option value="2026-10">Oktober 2026</option>
+        <option value="2026-11">November 2026</option>
+        <option value="2026-12">Disember 2026</option>
+    </select>
+    <button type="button" onclick="cetakLaporanPrestasi()" class="px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold shadow-sm flex items-center gap-1.5 whitespace-nowrap">
+        <i class="fa-solid fa-print"></i>Cetak Prestasi
+    </button>
+</div>
                 </div>
 
                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -3553,139 +3556,126 @@ function parseMasaKeMinit(timeStr) {
             closeModal('modal-print-report');
             cetakLaporanRasmi(filteredTasks, tajukTempoh);
         }
+function cetakLaporanPrestasi() {
+    // Pastikan graf dirender terkini sebelum ditukar kepada gambar
+    renderCharts();
 
-        function cetakLaporanRasmi(senaraiTugasan, tajukTempoh) {
-            const tarikhCetak = new Date().toLocaleDateString('ms-MY', { day: '2-digit', month: 'long', year: 'numeric' });
-            const masaCetak = new Date().toLocaleTimeString('ms-MY', { hour: '2-digit', minute: '2-digit' });
+    const monthSelect = document.getElementById('stat-month-filter');
+    const tajukTempoh = monthSelect ? monthSelect.options[monthSelect.selectedIndex].text.toUpperCase() : "SEMASA";
+    const tarikhCetak = new Date().toLocaleDateString('ms-MY', { day: '2-digit', month: 'long', year: 'numeric' });
+    const masaCetak = new Date().toLocaleTimeString('ms-MY', { hour: '2-digit', minute: '2-digit' });
 
-            const total = senaraiTugasan.length;
-            const selesai = senaraiTugasan.filter(t => t.status === "Tugasan Selesai").length;
-            const segera = senaraiTugasan.filter(t => t.keutamaan === "SEGERA").length;
-            const menunggu = senaraiTugasan.filter(t => t.status === "Permohonan Diterima").length;
+    // Tukar kedua-dua graf Chart.js kepada imej PNG
+    const catCanvas = document.getElementById('categoryChart');
+    const wardCanvas = document.getElementById('wardChart');
+    const catImg = catCanvas ? catCanvas.toDataURL('image/png') : '';
+    const wardImg = wardCanvas ? wardCanvas.toDataURL('image/png') : '';
 
-            const barisJadual = senaraiTugasan.length === 0
-                ? `<tr><td colspan="7" style="text-align:center; padding:20px; color:#64748b;">Tiada rekod tugasan ditemui bagi tempoh <strong>${tajukTempoh}</strong>.</td></tr>`
-                : senaraiTugasan.map((t, idx) => `
+    // Ambil isi jadual Statistik Operasi Beban Kerja Setiap Porter
+    const perfTbody = document.getElementById('table-body-performance');
+    const barisPrestasi = perfTbody ? perfTbody.innerHTML : '<tr><td colspan="5" style="text-align:center;">Tiada data</td></tr>';
+
+    const html = `
+        <!DOCTYPE html>
+        <html lang="ms">
+        <head>
+            <meta charset="UTF-8">
+            <title>Laporan Statistik & Prestasi e-Porter (${tajukTempoh})</title>
+            <style>
+                body { font-family: Arial, sans-serif; color: #1e293b; padding: 20px; font-size: 12px; }
+                .header { text-align: center; border-bottom: 2px solid #0047a0; padding-bottom: 12px; margin-bottom: 18px; }
+                .header h2 { margin: 0; color: #0047a0; font-size: 17px; text-transform: uppercase; }
+                .header h3 { margin: 5px 0 0; color: #0f172a; font-size: 14px; }
+                .header p { margin: 4px 0 0; color: #475569; font-size: 11px; }
+                .charts { display: flex; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
+                .chart-box { flex: 1; border: 1px solid #cbd5e1; border-radius: 8px; padding: 12px; text-align: center; }
+                .chart-box h4 { margin: 0 0 10px; font-size: 12px; text-transform: uppercase; color: #334155; }
+                .chart-box img { max-width: 100%; max-height: 240px; height: auto; }
+                table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+                th, td { border: 1px solid #cbd5e1; padding: 8px; text-align: left; }
+                th { background: #f1f5f9; font-size: 11px; text-transform: uppercase; }
+                td:nth-child(2), td:nth-child(3), td:nth-child(4), td:nth-child(5),
+                th:nth-child(2), th:nth-child(3), th:nth-child(4), th:nth-child(5) { text-align: center; }
+                .footer { margin-top: 40px; display: flex; justify-content: space-around; text-align: center; font-size: 11px; }
+                .footer div { width: 40%; }
+                .report-bottom-footer { margin-top: 30px; padding-top: 10px; border-top: 1px solid #cbd5e1; text-align: center; font-size: 10px; color: #475569; font-style: italic; }
+                @media print {
+                    body { padding: 0; }
+                    @page { size: A4 landscape; margin: 12mm; }
+                }
+            </style>
+        </head>
+        <body>
+            <div class="header">
+                <img src="https://lh3.googleusercontent.com/d/13HaGjcJ3qVzpjGyBGCvD7Rh6Frg3Of8M=s500" alt="Jata Negara / Hospital" style="height: 75px; width: auto; object-fit: contain; margin-bottom: 8px; display: inline-block;">
+                <h2>LAPORAN STATISTIK &amp; PRESTASI OPERASI PORTER &bull; HOSPITAL JERANTUT</h2>
+                <h3>TEMPOH LAPORAN: ${tajukTempoh}</h3>
+                <p>Dicetak pada: ${tarikhCetak}, ${masaCetak}</p>
+            </div>
+
+            <div class="charts">
+                <div class="chart-box">
+                    <h4>Pecahan Tugasan Mengikut Kategori</h4>
+                    ${catImg ? `<img src="${catImg}" alt="Graf Kategori">` : '<p>Tiada data graf</p>'}
+                </div>
+                <div class="chart-box">
+                    <h4>Tugasan Mengikut Unit Pemohon</h4>
+                    ${wardImg ? `<img src="${wardImg}" alt="Graf Unit">` : '<p>Tiada data graf</p>'}
+                </div>
+            </div>
+
+            <h3 style="margin: 10px 0 6px; color: #0047a0; font-size: 13px; text-transform: uppercase;">
+                STATISTIK OPERASI BEBAN KERJA SETIAP PORTER
+            </h3>
+            <table>
+                <thead>
                     <tr>
-                        <td style="text-align:center;">${idx + 1}</td>
-                        <td><strong>${t.id}</strong><br><small style="color:#475569;">${t.keutamaan}</small></td>
-                        <td>${t.tarikh}<br><small>${t.createdAt}</small></td>
-                        <td>${t.pemohonName}<br><small>(${t.pemohonUnit})</small></td>
-                        <td>${t.subJenis}</td>
-                        <td>${t.lokasiAmbil} &rarr; ${t.lokasiHantar}</td>
-                        <td>${t.porter || '-'}<br><strong>[${t.status}]</strong></td>
+                        <th>Nama Petugas Porter</th>
+                        <th>Jumlah Tugasan Diambil</th>
+                        <th>Tugasan Selesai</th>
+                        <th>Kadar Selesai (%)</th>
+                        <th>Purata Masa Tindakan</th>
                     </tr>
-                `).join('');
+                </thead>
+                <tbody>
+                    ${barisPrestasi}
+                </tbody>
+            </table>
 
-            const htmlLaporan = `
-                <!DOCTYPE html>
-                <html lang="ms">
-                <head>
-                    <meta charset="UTF-8">
-                    <title>Laporan e-Porter (${tajukTempoh})</title>
-                    <style>
-                        body { font-family: Arial, sans-serif; color: #1e293b; padding: 20px; font-size: 12px; }
-                        .header { text-align: center; border-bottom: 2px solid #0047a0; padding-bottom: 12px; margin-bottom: 18px; }
-                        .header h2 { margin: 0; color: #0047a0; font-size: 17px; text-transform: uppercase; }
-                        .header h3 { margin: 5px 0 0; color: #0f172a; font-size: 14px; }
-                        .header p { margin: 4px 0 0; color: #475569; font-size: 11px; }
-                        .summary { display: flex; justify-content: space-between; margin-bottom: 18px; gap: 10px; }
-                        .box { flex: 1; border: 1px solid #cbd5e1; padding: 10px; border-radius: 6px; text-align: center; background: #f8fafc; }
-                        .box strong { display: block; font-size: 18px; color: #0f172a; margin-top: 2px; }
-                        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
-                        th, td { border: 1px solid #cbd5e1; padding: 7px 8px; text-align: left; vertical-align: top; }
-                        .footer {
-    margin-top: 40px;
-    display: flex;
-    justify-content: space-around;
-    text-align: center;
-    font-size: 11px;
+            <div class="footer">
+                <div>
+                    Disediakan oleh:<br><br><br>
+                    ___________________________<br>
+                    <strong>Penyelia / Pentadbir Unit Porter</strong><br>
+                    Hospital Jerantut
+                </div>
+                <div>
+                    Disahkan oleh:<br><br><br>
+                    ___________________________<br>
+                    <strong>Ketua Unit Penyeliaan Hospital</strong><br>
+                    Hospital Jerantut
+                </div>
+            </div>
+            <div class="report-bottom-footer">
+                &copy; 2026 Unit Porter &bull; Hospital Jerantut, Pahang Darul Makmur. "Nilai Kami, Identiti Kami: Prihatin, Cekap, Mesra, Profesional, Berpasukan".
+            </div>
+        </body>
+        </html>
+    `;
+
+    const printWindow = window.open('', '_blank', 'width=1000,height=700');
+    if (!printWindow) {
+        showToast("Sila benarkan pop-up pada pelayar web anda untuk mencetak laporan.", "error");
+        return;
+    }
+    printWindow.document.open();
+    printWindow.document.write(html);
+    printWindow.document.close();
+    printWindow.onload = function() {
+        printWindow.focus();
+        printWindow.print();
+    };
 }
-.footer div {
-    width: 40%;
-}
-.report-bottom-footer {
-    margin-top: 35px;
-    padding-top: 10px;
-    border-top: 1px solid #cbd5e1;
-    text-align: center;
-    font-size: 10px;
-    color: #475569;
-    font-style: italic;
-}
-@media print {
-    body { padding: 0; }
-    @page { size: A4 landscape; margin: 12mm; }
-}
-                    </style>
-                </head>
-                <body>
-                   <div class="header">
-    <img src="https://lh3.googleusercontent.com/d/13HaGjcJ3qVzpjGyBGCvD7Rh6Frg3Of8M=s500" alt="Jata Negara / Hospital" style="height: 75px; width: auto; object-fit: contain; margin-bottom: 8px; display: inline-block;">
-    <h2>LAPORAN OPERASI UNIT PORTER (PPK) &bull; HOSPITAL JERANTUT</h2>
-    <h3>TEMPOH LAPORAN: ${tajukTempoh}</h3>
-    <p>Dicetak pada: ${tarikhCetak}, ${masaCetak}</p>
-</div>
-
-                    <div class="summary">
-                        <div class="box">Jumlah Permohonan<strong>${total}</strong></div>
-                        <div class="box">Tugasan Selesai<strong>${selesai}</strong></div>
-                        <div class="box">Dalam Menunggu<strong>${menunggu}</strong></div>
-                        <div class="box">Kes Segera (&le;10m)<strong>${segera}</strong></div>
-                    </div>
-
-                    <table>
-                        <thead>
-                            <tr>
-                                <th style="width:30px; text-align:center;">Bil</th>
-                                <th>No. Tugasan</th>
-                                <th>Tarikh / Masa</th>
-                                <th>Pemohon & Unit</th>
-                                <th>Jenis Tugasan</th>
-                                <th>Laluan (Ambil &rarr; Hantar)</th>
-                                <th>Porter & Status</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            ${barisJadual}
-                        </tbody>
-                    </table>
-
-                <div class="footer">
-    <div>
-        Disediakan oleh:<br><br><br>
-        ___________________________<br>
-        <strong>Penyelia / Pentadbir Unit Porter</strong><br>
-        Hospital Jerantut
-    </div>
-    <div>
-        Disahkan oleh:<br><br><br>
-        ___________________________<br>
-        <strong>Ketua Unit Penyeliaan Hospital</strong><br>
-        Hospital Jerantut
-    </div>
-</div>
-<div class="report-bottom-footer">
-    &copy; 2026 Unit Porter &bull; Hospital Jerantut, Pahang Darul Makmur. "Nilai Kami, Identiti Kami: Prihatin, Cekap, Mesra, Profesional, Berpasukan".
-</div>
-                </body>
-                </html>
-            `;
-
-            const printWindow = window.open('', '_blank', 'width=1000,height=700');
-            if (!printWindow) {
-                showToast("Sila benarkan pop-up pada pelayar web anda untuk mencetak laporan.", "error");
-                return;
-            }
-            printWindow.document.open();
-            printWindow.document.write(htmlLaporan);
-            printWindow.document.close();
-
-            printWindow.onload = function() {
-                printWindow.focus();
-                printWindow.print();
-            };
-        }
 
         // -------------------------------------------------------------------------
         // 10. PEMBANTU UI
