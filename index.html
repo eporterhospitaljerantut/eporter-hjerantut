@@ -3676,6 +3676,138 @@ function cetakLaporanPrestasi() {
         printWindow.print();
     };
 }
+ function cetakLaporanRasmi(senaraiTugasan, tajukTempoh) {
+            const tarikhCetak = new Date().toLocaleDateString('ms-MY', { day: '2-digit', month: 'long', year: 'numeric' });
+            const masaCetak = new Date().toLocaleTimeString('ms-MY', { hour: '2-digit', minute: '2-digit' });
+
+            const total = senaraiTugasan.length;
+            const selesai = senaraiTugasan.filter(t => t.status === "Tugasan Selesai").length;
+            const segera = senaraiTugasan.filter(t => t.keutamaan === "SEGERA").length;
+            const menunggu = senaraiTugasan.filter(t => t.status === "Permohonan Diterima").length;
+
+            const barisJadual = senaraiTugasan.length === 0
+                ? `<tr><td colspan="7" style="text-align:center; padding:20px; color:#64748b;">Tiada rekod tugasan ditemui bagi tempoh <strong>${tajukTempoh}</strong>.</td></tr>`
+                : senaraiTugasan.map((t, idx) => `
+                    <tr>
+                        <td style="text-align:center;">${idx + 1}</td>
+                        <td><strong>${t.id}</strong><br><small style="color:#475569;">${t.keutamaan}</small></td>
+                        <td>${t.tarikh}<br><small>${t.createdAt}</small></td>
+                        <td>${t.pemohonName}<br><small>(${t.pemohonUnit})</small></td>
+                        <td>${t.subJenis}</td>
+                        <td>${t.lokasiAmbil} &rarr; ${t.lokasiHantar}</td>
+                        <td>${t.porter || '-'}<br><strong>[${t.status}]</strong></td>
+                    </tr>
+                `).join('');
+
+            const htmlLaporan = `
+                <!DOCTYPE html>
+                <html lang="ms">
+                <head>
+                    <meta charset="UTF-8">
+                    <title>Laporan e-Porter (${tajukTempoh})</title>
+                    <style>
+                        body { font-family: Arial, sans-serif; color: #1e293b; padding: 20px; font-size: 12px; }
+                        .header { text-align: center; border-bottom: 2px solid #0047a0; padding-bottom: 12px; margin-bottom: 18px; }
+                        .header h2 { margin: 0; color: #0047a0; font-size: 17px; text-transform: uppercase; }
+                        .header h3 { margin: 5px 0 0; color: #0f172a; font-size: 14px; }
+                        .header p { margin: 4px 0 0; color: #475569; font-size: 11px; }
+                        .summary { display: flex; justify-content: space-between; margin-bottom: 18px; gap: 10px; }
+                        .box { flex: 1; border: 1px solid #cbd5e1; padding: 10px; border-radius: 6px; text-align: center; background: #f8fafc; }
+                        .box strong { display: block; font-size: 18px; color: #0f172a; margin-top: 2px; }
+                        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+                        th, td { border: 1px solid #cbd5e1; padding: 7px 8px; text-align: left; vertical-align: top; }
+                        .footer {
+    margin-top: 40px;
+    display: flex;
+    justify-content: space-around;
+    text-align: center;
+    font-size: 11px;
+}
+.footer div {
+    width: 40%;
+}
+.report-bottom-footer {
+    margin-top: 35px;
+    padding-top: 10px;
+    border-top: 1px solid #cbd5e1;
+    text-align: center;
+    font-size: 10px;
+    color: #475569;
+    font-style: italic;
+}
+@media print {
+    body { padding: 0; }
+    @page { size: A4 landscape; margin: 12mm; }
+}
+                    </style>
+                </head>
+                <body>
+                   <div class="header">
+    <img src="https://lh3.googleusercontent.com/d/13HaGjcJ3qVzpjGyBGCvD7Rh6Frg3Of8M=s500" alt="Jata Negara / Hospital" style="height: 75px; width: auto; object-fit: contain; margin-bottom: 8px; display: inline-block;">
+    <h2>LAPORAN OPERASI UNIT PORTER (PPK) &bull; HOSPITAL JERANTUT</h2>
+    <h3>TEMPOH LAPORAN: ${tajukTempoh}</h3>
+    <p>Dicetak pada: ${tarikhCetak}, ${masaCetak}</p>
+</div>
+
+                    <div class="summary">
+                        <div class="box">Jumlah Permohonan<strong>${total}</strong></div>
+                        <div class="box">Tugasan Selesai<strong>${selesai}</strong></div>
+                        <div class="box">Dalam Menunggu<strong>${menunggu}</strong></div>
+                        <div class="box">Kes Segera (&le;10m)<strong>${segera}</strong></div>
+                    </div>
+
+                    <table>
+                        <thead>
+                            <tr>
+                                <th style="width:30px; text-align:center;">Bil</th>
+                                <th>No. Tugasan</th>
+                                <th>Tarikh / Masa</th>
+                                <th>Pemohon & Unit</th>
+                                <th>Jenis Tugasan</th>
+                                <th>Laluan (Ambil &rarr; Hantar)</th>
+                                <th>Porter & Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${barisJadual}
+                        </tbody>
+                    </table>
+
+                <div class="footer">
+    <div>
+        Disediakan oleh:<br><br><br>
+        ___________________________<br>
+        <strong>Penyelia / Pentadbir Unit Porter</strong><br>
+        Hospital Jerantut
+    </div>
+    <div>
+        Disahkan oleh:<br><br><br>
+        ___________________________<br>
+        <strong>Ketua Unit Penyeliaan Hospital</strong><br>
+        Hospital Jerantut
+    </div>
+</div>
+<div class="report-bottom-footer">
+    &copy; 2026 Unit Porter &bull; Hospital Jerantut, Pahang Darul Makmur. "Nilai Kami, Identiti Kami: Prihatin, Cekap, Mesra, Profesional, Berpasukan".
+</div>
+                </body>
+                </html>
+            `;
+
+            const printWindow = window.open('', '_blank', 'width=1000,height=700');
+            if (!printWindow) {
+                showToast("Sila benarkan pop-up pada pelayar web anda untuk mencetak laporan.", "error");
+                return;
+            }
+            printWindow.document.open();
+            printWindow.document.write(htmlLaporan);
+            printWindow.document.close();
+
+            printWindow.onload = function() {
+                printWindow.focus();
+                printWindow.print();
+            };
+        }
 
         // -------------------------------------------------------------------------
         // 10. PEMBANTU UI
