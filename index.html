@@ -3079,17 +3079,28 @@ function renderAdminLiveTable(filterKeyword = "") {
             logAudit(`Admin Assign Porter: ${taskId} -> ${chosenPorter}`, taskId);
             renderAllViews();
         }
-	async function deleteTaskByAdmin(taskId) {
+async function deleteTaskByAdmin(taskId) {
     if (!confirm(`Adakah anda pasti mahu memadam tugasan ${taskId} secara kekal?`)) {
         return;
     }
 
-    // Padam di skrin & localStorage terlebih dahulu supaya pantas
+    // 1. Buang dari senarai data & simpan ke localStorage serta-merta
     appData.tasks = appData.tasks.filter(t => t.id !== taskId);
     saveData();
+
+    // 2. Paksa jadual & kad dikemas kini serta-merta (0 saat)
     renderAllViews();
 
-    // Hantar arahan padam kekal ke Google Sheets
+    // 3. Jika baris masih kelihatan dalam jadual kerana struktur HTML, buang terus dari paparan
+    document.querySelectorAll('tr').forEach(row => {
+        if (row.textContent && row.textContent.includes(taskId)) {
+            row.remove();
+        }
+    });
+
+    showToast(`Tugasan ${taskId} sedang dipadam...`, "info");
+
+    // 4. Hantar arahan padam kekal ke Google Sheets di belakang tabir
     try {
         await fetch(GOOGLE_SCRIPT_URL, {
             method: "POST",
@@ -3102,13 +3113,11 @@ function renderAdminLiveTable(filterKeyword = "") {
             })
         });
 
-        showToast(`Tugasan ${taskId} telah dipadam secara kekal.`, "info");
         logAudit(`Padam Tugasan: ${taskId}`, taskId);
     } catch (err) {
         showToast("Ralat sambungan semasa memadam di Google Sheets: " + err.message, "error");
     }
 }
-
         // Pengurusan Staf Porter (Tambah, Edit & Delete)
    async function handleAddPorter(e) {
             e.preventDefault();
