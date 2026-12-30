@@ -3418,7 +3418,31 @@ function parseMasaKeMinit(timeStr) {
         // -------------------------------------------------------------------------
         let categoryChartInstance = null;
         let wardChartInstance = null;
+// Auto-isi dropdown bulan/tahun mengikut rekod sedia ada dalam appData.tasks
+const monthSelect = document.getElementById('stat-month-filter');
+if (monthSelect && monthSelect.dataset.autoFilled !== 'true') {
+    const bulanSet = new Set();
+    const bulanSekarang = new Date().toISOString().slice(0, 7); // Contoh: "2026-12"
+    bulanSet.add(bulanSekarang);
 
+    (appData.tasks || []).forEach(t => {
+        if (t.tarikh && t.tarikh.length >= 7) {
+            bulanSet.add(t.tarikh.slice(0, 7)); // Ambil YYYY-MM
+        }
+    });
+
+    const namaBulan = ["Januari", "Februari", "Mac", "April", "Mei", "Jun", "Julai", "Ogos", "September", "Oktober", "November", "Disember"];
+    const senaraiBulan = Array.from(bulanSet).sort().reverse(); // Paling terkini di atas
+
+    monthSelect.innerHTML = senaraiBulan.map(ym => {
+        const [thn, bln] = ym.split('-');
+        const label = `${namaBulan[parseInt(bln, 10) - 1]} ${thn}`;
+        return `<option value="${ym}">${label}</option>`;
+    }).join('');
+
+    monthSelect.value = bulanSekarang;
+    monthSelect.dataset.autoFilled = 'true';
+}
         function renderCharts() {
             const catCounts = {
                 "Pengurusan Pesakit": 0, "Spesimen": 0, "X-Ray / Radiologi": 0,
@@ -3560,20 +3584,82 @@ function cetakLaporanPrestasi() {
     // Pastikan graf dirender terkini sebelum ditukar kepada gambar
     //renderCharts();
 
-    const monthSelect = document.getElementById('stat-month-filter');
+	const monthSelect = document.getElementById('stat-month-filter');
+    const selectedMonth = monthSelect ? monthSelect.value : ''; // contoh: "2026-09"
     const tajukTempoh = monthSelect ? monthSelect.options[monthSelect.selectedIndex].text.toUpperCase() : "SEMASA";
     const tarikhCetak = new Date().toLocaleDateString('ms-MY', { day: '2-digit', month: 'long', year: 'numeric' });
     const masaCetak = new Date().toLocaleTimeString('ms-MY', { hour: '2-digit', minute: '2-digit' });
 
-    // Tukar kedua-dua graf Chart.js kepada imej PNG
-    const catCanvas = document.getElementById('categoryChart');
-    const wardCanvas = document.getElementById('wardChart');
-    const catImg = catCanvas ? catCanvas.toDataURL('image/png') : '';
-    const wardImg = wardCanvas ? wardCanvas.toDataURL('image/png') : '';
+    // Tapis tugasan HANYA untuk bulan & tahun yang dipilih
+    const filteredTasks = (appData.tasks || []).filter(t => t.tarikh && t.tarikh.startsWith(selectedMonth));
 
-    // Ambil isi jadual Statistik Operasi Beban Kerja Setiap Porter
-    const perfTbody = document.getElementById('table-body-performance');
-    const barisPrestasi = perfTbody ? perfTbody.innerHTML : '<tr><td colspan="5" style="text-align:center;">Tiada data</td></tr>';
+    // Jika TIADA rekod pada bulan tersebut, jangan ambil graf/jadual bulan lain
+    let bahagianGraf = '';
+    let barisPrestasi = '';
+
+    if (filteredTasks.length === 0) {
+        bahagianGraf = `
+            <div style="border:1px dashed #cbd5e1; border-radius:8px; padding:30px; text-align:center; color:#64748b; margin-bottom:20px;">
+                <strong>Tiada rekod tugasan atau graf bagi tempoh ${tajukTempoh}.</strong>
+            </div>
+        `;
+        barisPrestasi = `<tr><td colspan="5" style="text-align:center; padding:16px; color:#64748b;">Tiada rekod prestasi bagi tempoh <strong>${tajukTempoh}</strong>.</td></tr>`;
+    } else {
+        // Ambil gambar graf sedia ada
+        const catCanvas = document.getElementById('categoryChart');
+        const wardCanvas = document.getElementById('wardChart');
+        const catImg = catCanvas ? catCanvas.toDataURL('image/png') : '';
+        const wardImg = wardCanvas ? wardCanvas.toDataURL('image/png') : '';
+
+        bahagianGraf = `
+            <div class="charts">
+                <div class="chart-box">
+                    <h4>Pecahan Tugasan Mengikut Kategori</h4>
+                    ${catImg ? `<img src="${catImg}" alt="Graf Kategori">` : '<p>Tiada data graf</p>'}
+                </div>
+                <div class="chart-box">
+                    <h4>Tugasan Mengikut Unit Pemohon</h4>
+                    ${wardImg ? `<img src="${wardImg}" alt="Graf Unit">` : '<p>Tiada data graf</p>'}
+                </div>
+            </div>
+        `;
+
+        // Kira semula jadual prestasi Porter berdasarkan filteredTasks sahaja
+        barisPrestasi = (appData.porters || []).map(p => {
+            const nama = typeof p === 'string' ? p : p.name;
+            const namaClean = (nama || '').trim().toLowerCase();
+            const assignedTasks = filteredTasks.filter(t => (t.porter || '').trim().toLowerCase() === namaClean);
+            const totalAssigned = assignedTasks.length;
+            const completedTasks = assignedTasks.filter(t => t.status === "Tugasan Selesai");
+            const completed = completedTasks.length;
+            const rate = totalAssigned > 0 ? Math.round((completed / totalAssigned) * 100) : 0;
+
+            let totalMinit = 0;
+            let kiraanSah = 0;
+            completedTasks.forEach(t => {
+                const mula = parseMasaKeMinit(t.porterAcceptedAt || t.createdAt);
+                const tamat = parseMasaKeMinit(t.completedAt);
+                if (mula !== null && tamat !== null) {
+                    let beza = tamat - mula;
+                    if (beza < 0) beza += 1440;
+                    totalMinit += beza;
+                    kiraanSah++;
+                }
+            });
+            const avgMinutes = kiraanSah > 0 ? Math.round(totalMinit / kiraanSah) : 0;
+            const avgText = kiraanSah > 0 ? (avgMinutes === 0 ? '< 1 min' : avgMinutes + ' min') : '-';
+
+            return `
+                <tr>
+                    <td><strong>${nama}</strong></td>
+                    <td>${totalAssigned}</td>
+                    <td>${completed}</td>
+                    <td><strong>${rate}%</strong></td>
+                    <td>${avgText}</td>
+                </tr>
+            `;
+        }).join('');
+    }
 
     const html = `
         <!DOCTYPE html>
@@ -3587,45 +3673,35 @@ function cetakLaporanPrestasi() {
                 .header h2 { margin: 0; color: #0047a0; font-size: 17px; text-transform: uppercase; }
                 .header h3 { margin: 5px 0 0; color: #0f172a; font-size: 14px; }
                 .header p { margin: 4px 0 0; color: #475569; font-size: 11px; }
-                .charts { display: flex; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
-                .chart-box { flex: 1; border: 1px solid #cbd5e1; border-radius: 8px; padding: 12px; text-align: center; }
-                .chart-box h4 { margin: 0 0 10px; font-size: 12px; text-transform: uppercase; color: #334155; }
-           	   .chart-box img { max-width: 100%; max-height: 170px; height: auto; }
-				th, td { border: 1px solid #cbd5e1; padding: 4px 6px; text-align: left; font-size: 10px; }
-                table { width: 100%; border-collapse: collapse; margin-top: 8px; }
-                th, td { border: 1px solid #cbd5e1; padding: 8px; text-align: left; }
-                th { background: #f1f5f9; font-size: 11px; text-transform: uppercase; }
+                .charts { display: flex; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
+                .chart-box { flex: 1; border: 1px solid #cbd5e1; border-radius: 8px; padding: 10px; text-align: center; }
+                .chart-box h4 { margin: 0 0 8px; font-size: 11px; text-transform: uppercase; color: #334155; }
+                .chart-box img { max-width: 100%; max-height: 170px; height: auto; }
+                table { width: 100%; border-collapse: collapse; margin-top: 6px; }
+                th, td { border: 1px solid #cbd5e1; padding: 4px 6px; text-align: left; font-size: 10px; }
+                th { background: #f1f5f9; text-transform: uppercase; }
                 td:nth-child(2), td:nth-child(3), td:nth-child(4), td:nth-child(5),
                 th:nth-child(2), th:nth-child(3), th:nth-child(4), th:nth-child(5) { text-align: center; }
-                .footer { margin-top: 40px; display: flex; justify-content: space-around; text-align: center; font-size: 11px; }
+                .footer { margin-top: 30px; display: flex; justify-content: space-around; text-align: center; font-size: 11px; }
                 .footer div { width: 40%; }
-                .report-bottom-footer { margin-top: 30px; padding-top: 10px; border-top: 1px solid #cbd5e1; text-align: center; font-size: 10px; color: #475569; font-style: italic; }
+                .report-bottom-footer { margin-top: 25px; padding-top: 8px; border-top: 1px solid #cbd5e1; text-align: center; font-size: 10px; color: #475569; font-style: italic; }
                 @media print {
                     body { padding: 0; }
-                    @page { size: A4 landscape; margin: 12mm; }
+                    @page { size: A4 landscape; margin: 10mm; }
                 }
             </style>
         </head>
         <body>
             <div class="header">
-                <img src="https://lh3.googleusercontent.com/d/13HaGjcJ3qVzpjGyBGCvD7Rh6Frg3Of8M=s500" alt="Jata Negara / Hospital" style="height: 75px; width: auto; object-fit: contain; margin-bottom: 8px; display: inline-block;">
+                <img src="https://lh3.googleusercontent.com/d/13HaGjcJ3qVzpjGyBGCvD7Rh6Frg3Of8M=s500" alt="Jata Negara / Hospital" style="height: 65px; width: auto; object-fit: contain; margin-bottom: 6px; display: inline-block;">
                 <h2>LAPORAN STATISTIK &amp; PRESTASI OPERASI PORTER &bull; HOSPITAL JERANTUT</h2>
                 <h3>TEMPOH LAPORAN: ${tajukTempoh}</h3>
                 <p>Dicetak pada: ${tarikhCetak}, ${masaCetak}</p>
             </div>
 
-            <div class="charts">
-                <div class="chart-box">
-                    <h4>Pecahan Tugasan Mengikut Kategori</h4>
-                    ${catImg ? `<img src="${catImg}" alt="Graf Kategori">` : '<p>Tiada data graf</p>'}
-                </div>
-                <div class="chart-box">
-                    <h4>Tugasan Mengikut Unit Pemohon</h4>
-                    ${wardImg ? `<img src="${wardImg}" alt="Graf Unit">` : '<p>Tiada data graf</p>'}
-                </div>
-            </div>
+            ${bahagianGraf}
 
-            <h3 style="margin: 10px 0 6px; color: #0047a0; font-size: 13px; text-transform: uppercase;">
+            <h3 style="margin: 8px 0 4px; color: #0047a0; font-size: 12px; text-transform: uppercase;">
                 STATISTIK OPERASI BEBAN KERJA SETIAP PORTER
             </h3>
             <table>
