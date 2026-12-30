@@ -2586,11 +2586,25 @@ async function handlePorterLogin(e) {
 
         function renderPorterViews() {
             if (!currentPorterSession) return;
+const myNameClean = (currentPorterSession.name || "").trim().toLowerCase();
 
-            const newPoolTasks = appData.tasks.filter(t => t.status === "Permohonan Diterima" || (t.status === "Porter Telah Ditugaskan" && t.porter === currentPorterSession.name && !t.porterAcceptedAt));
-            const myInProgress = appData.tasks.filter(t => (t.porter === currentPorterSession.name) && (t.status === "Porter Telah Ditugaskan" || t.status === "Menuju ke Lokasi" || t.status === "Tugasan Sedang Dilaksanakan"));
-            const myCompleted = appData.tasks.filter(t => t.porter === currentPorterSession.name && t.status === "Tugasan Selesai");
-            const urgentCount = appData.tasks.filter(t => t.keutamaan === "SEGERA" && t.status !== "Tugasan Selesai" && t.status !== "Tugasan Dibatalkan").length;
+const newPoolTasks = appData.tasks.filter(t => 
+    t.status === "Permohonan Diterima" || 
+    (t.status === "Porter Telah Ditugaskan" && (t.porter || "").trim().toLowerCase() === myNameClean && !t.porterAcceptedAt)
+);
+const myInProgress = appData.tasks.filter(t => 
+    (t.porter || "").trim().toLowerCase() === myNameClean && 
+    (t.status === "Porter Telah Ditugaskan" || t.status === "Menuju ke Lokasi" || t.status === "Tugasan Sedang Dilaksanakan")
+);
+const myCompleted = appData.tasks.filter(t => 
+    (t.porter || "").trim().toLowerCase() === myNameClean && 
+    t.status === "Tugasan Selesai"
+);
+const urgentCount = appData.tasks.filter(t => 
+    t.keutamaan === "SEGERA" && 
+    t.status !== "Tugasan Selesai" && 
+    t.status !== "Tugasan Dibatalkan"
+).length;
 
             document.getElementById('stat-porter-new').textContent = newPoolTasks.length;
             document.getElementById('stat-porter-active').textContent = myInProgress.length;
