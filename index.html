@@ -1939,7 +1939,10 @@ async function savePortersToServer() {
             const container = document.getElementById('home-live-board-list');
             if (!container) return;
 
-            const activeTasks = appData.tasks.filter(t => t.status !== "Tugasan Selesai" && t.status !== "Tugasan Dibatalkan");
+const activeTasks = (appData.tasks || []).filter(t => {
+    const st = (t.status || "").trim().toLowerCase();
+    return st !== "tugasan selesai" && st !== "selesai" && st !== "tugasan dibatalkan" && st !== "ditolak";
+});
 
             const countAll = activeTasks.length;
             const countSegera = activeTasks.filter(t => t.keutamaan === "SEGERA").length;
