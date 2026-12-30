@@ -3558,7 +3558,7 @@ function parseMasaKeMinit(timeStr) {
         }
 function cetakLaporanPrestasi() {
     // Pastikan graf dirender terkini sebelum ditukar kepada gambar
-    renderCharts();
+    //renderCharts();
 
     const monthSelect = document.getElementById('stat-month-filter');
     const tajukTempoh = monthSelect ? monthSelect.options[monthSelect.selectedIndex].text.toUpperCase() : "SEMASA";
@@ -3590,7 +3590,8 @@ function cetakLaporanPrestasi() {
                 .charts { display: flex; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
                 .chart-box { flex: 1; border: 1px solid #cbd5e1; border-radius: 8px; padding: 12px; text-align: center; }
                 .chart-box h4 { margin: 0 0 10px; font-size: 12px; text-transform: uppercase; color: #334155; }
-                .chart-box img { max-width: 100%; max-height: 240px; height: auto; }
+           	   .chart-box img { max-width: 100%; max-height: 170px; height: auto; }
+				th, td { border: 1px solid #cbd5e1; padding: 4px 6px; text-align: left; font-size: 10px; }
                 table { width: 100%; border-collapse: collapse; margin-top: 8px; }
                 th, td { border: 1px solid #cbd5e1; padding: 8px; text-align: left; }
                 th { background: #f1f5f9; font-size: 11px; text-transform: uppercase; }
