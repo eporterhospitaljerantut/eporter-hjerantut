@@ -4435,6 +4435,20 @@ function startAutoRefresh() {
 loadDataFromServer();
 loadPublicStats();
 startAutoRefresh();
+		// Auto-sync semua paparan (Homepage & Panel Admin) setiap 10 saat
+let isSyncing = false;
+setInterval(async () => {
+    if (isSyncing) return;
+    isSyncing = true;
+    try {
+        await loadDataFromServer();
+        renderAllViews();
+    } catch (err) {
+        // abaikan ralat sementara sambungan
+    } finally {
+        isSyncing = false;
+    }
+}, 10000);
     </script>
 </body>
 </html>
