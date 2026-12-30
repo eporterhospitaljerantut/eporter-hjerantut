@@ -4161,8 +4161,26 @@ function openCheckStatusModal() {
                 showToast("Ralat membatalkan permohonan.", "error");
             }
         }
-        // Jalankan secara automatik sebaik sahaja laman dibuka
-        loadDataFromServer();
+       // =========================================================================
+// AUTO-REFRESH PINTAR (SETIAP 15 SAAT) UNTUK PORTER & ADMIN
+// =========================================================================
+function startAutoRefresh() {
+    setInterval(async () => {
+        // Hanya auto-refresh jika Porter atau Admin sedang log masuk
+        if ((currentRole === 'porter' || currentRole === 'admin') && sessionAuthPassword) {
+            const prevCount = appData.tasks.length;
+            const ok = await loadDataFromServer(sessionAuthPassword);
+            if (ok && appData.tasks.length > prevCount && prevCount > 0) {
+                const newCount = appData.tasks.length - prevCount;
+                showToast(`🔔 ${newCount} permohonan tugasan baharu masuk!`, "info");
+            }
+        }
+    }, 15000); // 15000 ms = 15 saat
+}
+
+// Jalankan secara automatik sebaik sahaja laman dibuka
+loadDataFromServer();
+startAutoRefresh();
     </script>
 </body>
 </html>
